@@ -50,7 +50,7 @@ export interface ParsedActivityPayload {
   /** Nombre seguro del .fit (sin .gz) para Storage. */
   baseName: string;
   archiveName: string | null;
-  /** Bytes del .fit ya descomprimido (se sube al bucket privado). */
+  /** Bytes del .fit ya descomprimido (se guarda en el servidor al confirmar). */
   fitBytes: Uint8Array;
   fileHash: string;
   fileSize: number;

@@ -373,7 +373,7 @@ export function SettingsView({ settings, isDemo }: SettingsViewProps) {
         setForm(settingsToForm(candidate));
         setRecalc(INITIAL_RECALC);
         toast.success("Ajustes aplicados en modo demo", {
-          description: "No se guardan al recargar. Configura Supabase para persistirlos.",
+          description: "No se guardan al recargar. Configura DATABASE_URL para persistirlos.",
         });
         return;
       }
@@ -482,7 +482,7 @@ export function SettingsView({ settings, isDemo }: SettingsViewProps) {
 
   const recalcDisabled = isDemo || recalc.active || isDirty || !previewSettings;
   const recalcTitle = isDemo
-    ? "Modo demo: el recálculo masivo requiere Supabase"
+    ? "Modo demo: el recálculo masivo requiere base de datos (DATABASE_URL)"
     : isDirty
       ? "Guarda los cambios antes de recalcular"
       : !previewSettings
@@ -861,7 +861,7 @@ export function SettingsView({ settings, isDemo }: SettingsViewProps) {
                   <AlertDescription>
                     Puedes probar el formulario y ver la previsualización de zonas: los ajustes se
                     aplican solo a esta vista previa local y no se persisten. El recálculo masivo
-                    requiere Supabase.
+                    requiere una base de datos PostgreSQL configurada.
                   </AlertDescription>
                 </div>
               </Alert>
@@ -1039,7 +1039,7 @@ export function SettingsView({ settings, isDemo }: SettingsViewProps) {
         </form>
 
         <p className="mt-6 text-center text-[10px] text-slate-700">
-          OverPulse · los ajustes se guardan por usuario con RLS en{" "}
+          OverPulse · los ajustes se guardan por usuario (filtrados por user_id) en{" "}
           <code className="font-mono text-slate-600">user_settings</code>
         </p>
       </div>

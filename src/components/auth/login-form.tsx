@@ -5,16 +5,15 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { AlertTriangle, ArrowRight, CheckCircle2, Eye, EyeOff, Loader2, Lock, Mail } from "lucide-react";
 import { toast } from "sonner";
-import { getSupabaseBrowserClient } from "@/lib/supabase/client";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 
-const ENV_SNIPPET = `NEXT_PUBLIC_SUPABASE_URL=https://<ref>.supabase.co
-NEXT_PUBLIC_SUPABASE_ANON_KEY=<anon-key>
-SUPABASE_SERVICE_ROLE_KEY=<service-role-key>`;
+const ENV_SNIPPET = `DATABASE_URL=postgres://overpulse:<password>@127.0.0.1:5432/overpulse
+FIT_STORAGE_DIR=./data/fits
+NEXT_PUBLIC_APP_URL=http://localhost:3000`;
 
 export function LoginForm({
   next,
@@ -39,66 +38,49 @@ export function LoginForm({
     event.preventDefault();
     setMessage(null);
 
-    const supabase = getSupabaseBrowserClient();
-    if (!supabase) {
-      setMessage({ kind: "error", text: "Supabase no está configurado en este entorno." });
+    if (!configured) {
+      setMessage({ kind: "error", text: "La base de datos no está configurada en este entorno." });
       return;
     }
 
     const cleanEmail = email.trim().toLowerCase();
-    if (!cleanEmail || !cleanEmail.includes("@")) {
+    if (!cleanEmail || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) {
       setMessage({ kind: "error", text: "Introduce un email válido." });
       return;
     }
-    if (password.length < 6) {
-      setMessage({ kind: "error", text: "La contraseña debe tener al menos 6 caracteres." });
+    if (mode === "signup" && password.length < 8) {
+      setMessage({ kind: "error", text: "La contraseña debe tener al menos 8 caracteres." });
+      return;
+    }
+    if (mode === "signin" && password.length < 1) {
+      setMessage({ kind: "error", text: "Introduce tu contraseña." });
       return;
     }
 
     setPending(true);
     try {
-      if (mode === "signin") {
-        const { error } = await supabase.auth.signInWithPassword({
-          email: cleanEmail,
-          password,
+      const endpoint = mode === "signin" ? "/api/auth/login" : "/api/auth/register";
+      let response: Response;
+      try {
+        response = await fetch(endpoint, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ email: cleanEmail, password }),
         });
-        if (error) throw error;
-        toast.success("Bienvenido de nuevo");
-        router.replace(next);
-        router.refresh();
-      } else {
-        const { data, error } = await supabase.auth.signUp({
-          email: cleanEmail,
-          password,
-          options: {
-            emailRedirectTo:
-              typeof window !== "undefined" ? `${window.location.origin}/auth/callback` : undefined,
-          },
-        });
-        if (error) throw error;
-
-        if (data.session) {
-          toast.success("Cuenta creada");
-          router.replace(next);
-          router.refresh();
-        } else {
-          setMessage({
-            kind: "ok",
-            text: "Cuenta creada. Revisa tu correo para confirmar el registro y después inicia sesión.",
-          });
-          setMode("signin");
-        }
+      } catch {
+        throw new Error("No se pudo contactar con el servidor. Revisa tu conexión.");
       }
+      const payload = (await response.json().catch(() => ({}))) as { error?: string };
+      if (!response.ok) {
+        throw new Error(payload.error || `No se pudo completar el acceso (HTTP ${response.status}).`);
+      }
+
+      toast.success(mode === "signin" ? "Bienvenido de nuevo" : "Cuenta creada");
+      router.replace(next);
+      router.refresh();
     } catch (error) {
       const raw = error instanceof Error ? error.message : "Error de autenticación";
-      const translated = /invalid login credentials/i.test(raw)
-        ? "Credenciales incorrectas. Revisa tu email y contraseña."
-        : /email not confirmed/i.test(raw)
-          ? "Debes confirmar tu email antes de iniciar sesión."
-          : /already registered|already been registered/i.test(raw)
-            ? "Ya existe una cuenta con ese email."
-            : raw;
-      setMessage({ kind: "error", text: translated });
+      setMessage({ kind: "error", text: raw });
     } finally {
       setPending(false);
     }
@@ -112,9 +94,9 @@ export function LoginForm({
           <div>
             <AlertTitle>Modo demo activo</AlertTitle>
             <AlertDescription>
-              No hay credenciales de Supabase, así que la app funciona con datos sintéticos y no
-              permite iniciar sesión ni guardar cambios. Para activar la persistencia real crea un
-              proyecto en Supabase y añade estas variables a{" "}
+              No hay base de datos configurada, así que la app funciona con datos sintéticos y no
+              permite iniciar sesión ni guardar cambios. Para activar la persistencia real levanta
+              PostgreSQL/PostGIS con Docker y añade esta variable a{" "}
               <code className="font-mono text-amber-100">.env.local</code>:
             </AlertDescription>
           </div>
@@ -127,12 +109,15 @@ export function LoginForm({
         <ol className="space-y-2 text-xs leading-relaxed text-muted-foreground">
           <li className="flex gap-2">
             <span className="font-mono text-primary">01</span> Aplica las migraciones de{" "}
-            <code className="font-mono text-slate-300">supabase/migrations/</code> (incluye PostGIS,
-            RLS, bucket privado y RPC de heatmap).
+            <code className="font-mono text-slate-300">db/migrations/</code> con{" "}
+            <code className="font-mono text-slate-300">npm run db:migrate</code> (PostGIS, usuarios,
+            sesiones y funciones de heatmap).
           </li>
           <li className="flex gap-2">
-            <span className="font-mono text-primary">02</span> Activa Email/Password en Supabase Auth
-            y añade tu URL de Vercel/localhost en Redirect URLs.
+            <span className="font-mono text-primary">02</span> Define{" "}
+            <code className="font-mono text-slate-300">DATABASE_URL</code> en{" "}
+            <code className="font-mono text-slate-300">.env.local</code> (o usa{" "}
+            <code className="font-mono text-slate-300">docker compose up -d --build</code>).
           </li>
           <li className="flex gap-2">
             <span className="font-mono text-primary">03</span> Reinicia el servidor y vuelve a esta
@@ -189,11 +174,11 @@ export function LoginForm({
                 name="password"
                 type={showPassword ? "text" : "password"}
                 autoComplete={mode === "signin" ? "current-password" : "new-password"}
-                placeholder="Mínimo 6 caracteres"
+                placeholder={mode === "signin" ? "Tu contraseña" : "Mínimo 8 caracteres"}
                 value={password}
                 onChange={(event) => setPassword(event.target.value)}
                 className="h-11 pr-10 pl-9"
-                minLength={6}
+                minLength={mode === "signin" ? 1 : 8}
                 required
               />
               <button
@@ -232,8 +217,9 @@ export function LoginForm({
         </form>
 
         <p className="mt-4 text-center text-[11px] leading-relaxed text-muted-foreground">
-          Tus actividades quedan aisladas por usuario mediante Row Level Security. El bucket de
-          archivos originales es privado.
+          Cada cuenta queda aislada: todas las consultas filtran por tu identificador de usuario y
+          la sesión viaja en una cookie httpOnly. Los archivos originales se guardan en el disco del
+          servidor.
         </p>
       </TabsContent>
     </Tabs>

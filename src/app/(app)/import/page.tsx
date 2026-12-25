@@ -23,7 +23,7 @@ import { getStravaStatus } from "@/lib/strava/status";
 export const metadata: Metadata = {
   title: "Importar",
   description:
-    "Importa .fit, .fit.gz o el ZIP de exportación de Strava con procesado local en Web Worker, deduplicación SHA-256 y sincronización opcional vía OAuth oficial de Strava.",
+    "Importa .fit, .fit.gz o el ZIP de exportación de Strava con procesado local en Web Worker, deduplicación SHA-256 y sincronización opcional vía OAuth oficial de Strava. Todo se guarda en tu propio servidor PostgreSQL/PostGIS.",
 };
 
 const SAVE_STEPS = [
@@ -35,7 +35,7 @@ const SAVE_STEPS = [
   {
     icon: HardDrive,
     title: "Archiva el original",
-    text: "Sube el .fit a raw-fits en tu carpeta privada {user_id}/{activity_id}/.",
+    text: "Archiva el original en el disco del servidor en {user_id}/{activity_id}/.",
   },
   {
     icon: Database,
@@ -86,7 +86,7 @@ const STRAVA_NOTICES: Record<
   server_not_configured: {
     variant: "warning",
     title: "Falta configuración de servidor para Strava",
-    text: "La sincronización oficial necesita Supabase real y SUPABASE_SERVICE_ROLE_KEY además de las credenciales de Strava.",
+    text: "La sincronización oficial necesita la base de datos configurada (DATABASE_URL) además de las credenciales de Strava.",
   },
 };
 
@@ -116,7 +116,7 @@ export default async function ImportPage({
         <PageHeader
           eyebrow="Ingesta"
           title="Importar actividades"
-          description="Arrastra tus archivos FIT o el ZIP oficial de Strava. El análisis ocurre en tu navegador; solo los .fit originales viajan a tu bucket privado al confirmar."
+          description="Arrastra tus archivos FIT o el ZIP oficial de Strava. El análisis ocurre en tu navegador; solo los .fit originales viajan a tu servidor al confirmar."
           actions={
             <>
               <Badge variant="default">.fit first</Badge>
@@ -144,11 +144,7 @@ export default async function ImportPage({
 
         <div className="mt-6 grid items-start gap-5 xl:grid-cols-[minmax(0,1fr)_336px]">
           <div className="min-w-0">
-            <ImportWorkbench
-              userId={viewer.userId}
-              isDemo={viewer.isDemo}
-              settings={settings}
-            />
+            <ImportWorkbench isDemo={viewer.isDemo} settings={settings} />
           </div>
 
           <aside className="flex flex-col gap-4">

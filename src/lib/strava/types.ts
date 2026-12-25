@@ -10,7 +10,7 @@ export interface StravaRateLimit {
 export interface StravaStatus {
   /** STRAVA_CLIENT_ID y STRAVA_CLIENT_SECRET presentes. */
   configured: boolean;
-  /** Además hay Supabase real + service role para custodiar tokens. */
+  /** El servidor tiene que custodiar tokens (base de datos accesible). */
   serverReady: boolean;
   connected: boolean;
   athleteId: number | null;

@@ -18,7 +18,6 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 import type { Viewer } from "@/lib/auth";
-import { getSupabaseBrowserClient } from "@/lib/supabase/client";
 import { cn } from "@/lib/utils";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -155,15 +154,10 @@ function useSignOut() {
   const [pending, setPending] = React.useState(false);
 
   const signOut = React.useCallback(async () => {
-    const supabase = getSupabaseBrowserClient();
-    if (!supabase) {
-      router.push("/login");
-      return;
-    }
     setPending(true);
     try {
-      const { error } = await supabase.auth.signOut();
-      if (error) throw error;
+      const response = await fetch("/api/auth/logout", { method: "POST" });
+      if (!response.ok) throw new Error("No se pudo cerrar la sesión.");
       toast.success("Sesión cerrada");
       router.replace("/login");
       router.refresh();
@@ -192,9 +186,10 @@ function SidebarFooter({ viewer }: { viewer: Viewer }) {
             MODO DEMO
           </div>
           <p className="mt-1.5 text-[11px] leading-relaxed text-amber-100/60">
-            Datos sintéticos. Añade Supabase en{" "}
+            Datos sintéticos. Define{" "}
+            <code className="font-mono text-amber-100/80">DATABASE_URL</code> en{" "}
             <code className="font-mono text-amber-100/80">.env.local</code> para guardar tus
-            actividades.
+            actividades en tu servidor.
           </p>
           <Link
             href="/login"
@@ -209,7 +204,7 @@ function SidebarFooter({ viewer }: { viewer: Viewer }) {
             <span className="absolute inline-flex size-full animate-ping rounded-full bg-emerald-400 opacity-60" />
             <span className="relative inline-flex size-1.5 rounded-full bg-emerald-400" />
           </span>
-          Supabase conectado · RLS activo
+          PostgreSQL propio · sesión activa
         </div>
       )}
 

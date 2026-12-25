@@ -17,13 +17,13 @@ export async function requireApiViewer(): Promise<AuthResult> {
   if (viewer.isDemo) {
     return {
       viewer: null,
-      response: jsonError("Modo demo: inicia sesión con Supabase para acceder a esta API.", 403),
+      response: jsonError("Modo demo: configura DATABASE_URL para acceder a esta API.", 403),
     };
   }
   return { viewer, response: null };
 }
 
-/** Para mutaciones: exige sesión real y Supabase configurado. */
+/** Para mutaciones: exige sesión real y base de datos configurada. */
 export async function requireWritableViewer(): Promise<AuthResult> {
   const viewer = await getViewer();
   if (!viewer) return { viewer: null, response: jsonError("No autenticado.", 401) };
@@ -31,7 +31,7 @@ export async function requireWritableViewer(): Promise<AuthResult> {
     return {
       viewer: null,
       response: jsonError(
-        "Modo demo: configura Supabase para guardar cambios; ahora mismo no se persiste nada.",
+        "Modo demo: configura DATABASE_URL para guardar cambios; ahora mismo no se persiste nada.",
         403,
       ),
     };

@@ -1,12 +1,17 @@
 -- ============================================================================
--- OverPulse · 003 · RPCs PostGIS
+-- OverPulse · 002 · Funciones PostGIS (self-hosted)
+-- ============================================================================
+-- A diferencia de Supabase, no existe `auth.uid()`: el `user_id` lo pasa la
+-- capa de datos del servidor tras validar la sesión y se aplica en cada
+-- UPDATE/SELECT. Las funciones son `security invoker` (sin privilegios extra).
 -- ============================================================================
 
 -- ---------------------------------------------------------------------------
 -- set_activity_geometry: guarda geom_full y calcula geom_simplified
--- (~0.0001º ≈ 11 m) + bbox. Security invoker: RLS se aplica igualmente.
+-- (~0.0001º ≈ 11 m) + bbox para una actividad del usuario indicado.
 -- ---------------------------------------------------------------------------
 create or replace function public.set_activity_geometry(
+  p_user_id uuid,
   p_activity_id uuid,
   p_geojson jsonb,
   p_tolerance double precision default 0.0001
@@ -14,17 +19,16 @@ create or replace function public.set_activity_geometry(
 returns boolean
 language plpgsql
 security invoker
-set search_path = public, extensions
+set search_path = public
 as $$
 declare
-  v_uid uuid := auth.uid();
-  v_geom extensions.geometry;
-  v_simplified extensions.geometry;
+  v_geom public.geometry;
+  v_simplified public.geometry;
   v_tolerance double precision := greatest(least(coalesce(p_tolerance, 0.0001), 0.01), 0.00001);
   v_bbox jsonb;
 begin
-  if v_uid is null then
-    raise exception 'Not authenticated' using errcode = '28000';
+  if p_user_id is null then
+    raise exception 'p_user_id is required' using errcode = '28000';
   end if;
 
   if p_geojson is null or p_geojson ->> 'type' is distinct from 'LineString' then
@@ -52,17 +56,18 @@ begin
     geom_simplified = v_simplified,
     bbox = v_bbox
   where id = p_activity_id
-    and user_id = v_uid;
+    and user_id = p_user_id;
 
   return found;
 end;
 $$;
 
 -- ---------------------------------------------------------------------------
--- get_heatmap_geojson: FeatureCollection filtrada por viewport + filtros.
--- Security invoker + auth.uid(): cada usuario solo ve sus geometrías.
+-- get_heatmap_geojson: FeatureCollection filtrada por viewport + filtros,
+-- acotada siempre a las actividades de p_user_id.
 -- ---------------------------------------------------------------------------
 create or replace function public.get_heatmap_geojson(
+  p_user_id uuid,
   p_min_lat double precision,
   p_max_lat double precision,
   p_min_lon double precision,
@@ -80,7 +85,7 @@ returns jsonb
 language sql
 stable
 security invoker
-set search_path = public, extensions
+set search_path = public
 as $$
   with bounds as (
     select st_makeenvelope(p_min_lon, p_min_lat, p_max_lon, p_max_lat, 4326) as env
@@ -96,7 +101,7 @@ as $$
       a.geom_simplified
     from public.activities a
     cross join bounds b
-    where a.user_id = (select auth.uid())
+    where a.user_id = p_user_id
       and a.geom_simplified is not null
       and (p_date_from is null or a.started_at >= p_date_from)
       and (p_date_to is null or a.started_at <= p_date_to)
@@ -134,20 +139,3 @@ as $$
   )
   from filtered f;
 $$;
-
--- ---------------------------------------------------------------------------
--- Permisos de ejecución
--- ---------------------------------------------------------------------------
-revoke all on function public.set_activity_geometry(uuid, jsonb, double precision) from public, anon;
-grant execute on function public.set_activity_geometry(uuid, jsonb, double precision) to authenticated, service_role;
-
-revoke all on function public.get_heatmap_geojson(
-  double precision, double precision, double precision, double precision,
-  timestamptz, timestamptz, double precision, double precision,
-  double precision, double precision, text, integer
-) from public, anon;
-grant execute on function public.get_heatmap_geojson(
-  double precision, double precision, double precision, double precision,
-  timestamptz, timestamptz, double precision, double precision,
-  double precision, double precision, text, integer
-) to authenticated, service_role;

@@ -34,15 +34,15 @@ import {
 } from "@/components/ui/table";
 import type { AnalyticsSettings } from "@/lib/analytics/types";
 import {
+  addExistingActivities,
   classifyImportedBatch,
   DUPLICATE_REASON_LABELS,
   emptyExistingIndex,
   ImportCancelledError,
-  loadExistingIndex,
   runFitParsing,
-  saveParsedActivity,
   type DuplicateInfo,
   type DuplicateReason,
+  type ExistingActivityLite,
   type FitRowError,
 } from "@/lib/fit/import-client";
 import type { ParsedActivityPayload } from "@/lib/fit/types";
@@ -54,7 +54,6 @@ import {
   formatPaceValue,
   sportLabel,
 } from "@/lib/format";
-import { getSupabaseBrowserClient } from "@/lib/supabase/client";
 import { cn } from "@/lib/utils";
 
 /* -------------------------------------------------------------------------- */
@@ -292,7 +291,7 @@ function RowStatusDetail({
     );
   }
   if (row.status === "saved") {
-    return <p className="mt-1 text-[11px] text-emerald-300/70">FIT original en bucket privado</p>;
+    return <p className="mt-1 text-[11px] text-emerald-300/70">FIT original guardado en tu servidor</p>;
   }
   return null;
 }
@@ -331,12 +330,11 @@ function StatCard({
 /* -------------------------------------------------------------------------- */
 
 export interface ImportWorkbenchProps {
-  userId: string;
   isDemo: boolean;
   settings: AnalyticsSettings;
 }
 
-export function ImportWorkbench({ userId, isDemo, settings }: ImportWorkbenchProps) {
+export function ImportWorkbench({ isDemo, settings }: ImportWorkbenchProps) {
   const [phase, setPhase] = React.useState<ImportPhase>("idle");
   const [rows, setRows] = React.useState<ImportRow[]>([]);
   const [progress, setProgress] = React.useState<ProgressState>(EMPTY_PROGRESS);
@@ -425,17 +423,34 @@ export function ImportWorkbench({ userId, isDemo, settings }: ImportWorkbenchPro
           nextRows = [...nextRows, fatalRow(outcome.fatal)];
         }
 
-        // Deduplicación contra la BD (si hay Supabase) y dentro del lote.
-        let existing = emptyExistingIndex();
-        const supabase = getSupabaseBrowserClient();
-        if (!isDemo && supabase && outcome.results.length > 0) {
+        // Deduplicación contra la base de datos (vía API) y dentro del lote.
+        const existing = emptyExistingIndex();
+        if (!isDemo && outcome.results.length > 0) {
           setProgress((previous) => ({
             ...previous,
             processed: previous.total || previous.processed,
             currentName: "Comprobando duplicados en tu historial…",
           }));
           try {
-            existing = await loadExistingIndex(supabase, outcome.results);
+            const response = await fetch("/api/import/existing", {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({
+                items: outcome.results.map((result) => ({
+                  fileHash: result.fileHash,
+                  externalId: result.externalId,
+                  startedAtMs: result.startedAtMs,
+                })),
+              }),
+            });
+            const data = (await response.json().catch(() => ({}))) as {
+              rows?: ExistingActivityLite[];
+              error?: string;
+            };
+            if (!response.ok) {
+              throw new Error(data.error || `HTTP ${response.status}`);
+            }
+            addExistingActivities(existing, Array.isArray(data.rows) ? data.rows : []);
           } catch (error) {
             setDuplicateWarning(
               `No se pudo comprobar duplicados contra la base de datos (${errorText(error)}). Se deduplicó solo dentro del lote.`,
@@ -538,10 +553,9 @@ export function ImportWorkbench({ userId, isDemo, settings }: ImportWorkbenchPro
   };
 
   const handleConfirm = async () => {
-    const supabase = getSupabaseBrowserClient();
-    if (isDemo || !supabase) {
+    if (isDemo) {
       toast.error("Modo demo activo", {
-        description: "Configura Supabase para guardar actividades y archivos originales.",
+        description: "Configura DATABASE_URL para guardar actividades y archivos originales.",
       });
       return;
     }
@@ -562,17 +576,45 @@ export function ImportWorkbench({ userId, isDemo, settings }: ImportWorkbenchPro
       updateRow(row.key, { status: "saving", error: undefined });
 
       try {
-        const result = await saveParsedActivity(supabase, userId, row.payload as ParsedActivityPayload);
-        if (result.status === "saved") {
+        const payload = row.payload as ParsedActivityPayload;
+        const fitBytes = new Uint8Array(payload.fitBytes);
+        const { fitBytes: _omitFitBytes, ...payloadJson } = payload;
+        void _omitFitBytes;
+
+        const form = new FormData();
+        form.append(
+          "fit",
+          new Blob([fitBytes], { type: "application/octet-stream" }),
+          row.fileName || "actividad.fit",
+        );
+        form.append("payload", JSON.stringify(payloadJson));
+
+        let response: Response;
+        try {
+          response = await fetch("/api/import/save", { method: "POST", body: form });
+        } catch {
+          throw new Error("No se pudo contactar con el servidor. Revisa tu conexión.");
+        }
+        const data = (await response.json().catch(() => ({}))) as {
+          ok?: boolean;
+          duplicate?: boolean;
+          activityId?: string;
+          message?: string;
+          error?: string;
+        };
+
+        if (response.status === 201 && data.activityId) {
           saved += 1;
-          updateRow(row.key, { status: "saved", savedActivityId: result.activityId });
-        } else {
+          updateRow(row.key, { status: "saved", savedActivityId: data.activityId });
+        } else if (response.status === 409 && data.duplicate) {
           duplicated += 1;
           updateRow(row.key, {
             status: "duplicate",
             duplicateReason: "file_hash",
-            duplicateLabel: result.message ?? "Ya existía en tu historial",
+            duplicateLabel: data.message ?? "Ya existía en tu historial",
           });
+        } else {
+          throw new Error(data.error || `No se pudo guardar (HTTP ${response.status}).`);
         }
       } catch (error) {
         failed += 1;
@@ -789,7 +831,7 @@ export function ImportWorkbench({ userId, isDemo, settings }: ImportWorkbenchPro
                 {
                   icon: ShieldCheck,
                   title: "Privado por diseño",
-                  text: "El .fit original se guarda en tu bucket privado ({user_id}/…); solo tú puedes leerlo por RLS.",
+                  text: "El .fit original se guarda en el disco de tu servidor por usuario; solo tú puedes descargarlo desde tu sesión.",
                 },
                 {
                   icon: Fingerprint,
@@ -880,10 +922,11 @@ export function ImportWorkbench({ userId, isDemo, settings }: ImportWorkbenchPro
                   <AlertTitle>Modo demo: revisión completa, guardado desactivado</AlertTitle>
                   <AlertDescription>
                     El análisis se ha ejecutado de verdad en tu navegador, pero este entorno no
-                    tiene Supabase configurado. Añade{" "}
-                    <code className="font-mono text-amber-100">NEXT_PUBLIC_SUPABASE_URL</code> y{" "}
-                    <code className="font-mono text-amber-100">NEXT_PUBLIC_SUPABASE_ANON_KEY</code>{" "}
-                    (y aplica las migraciones) para persistir actividades y FIT originales.{" "}
+                    tiene base de datos configurada. Añade{" "}
+                    <code className="font-mono text-amber-100">DATABASE_URL</code> a{" "}
+                    <code className="font-mono text-amber-100">.env.local</code> (y aplica las
+                    migraciones con <code className="font-mono text-amber-100">npm run db:migrate</code>
+                    ) para persistir actividades y FIT originales.{" "}
                     <Link href="/login" className="font-medium underline underline-offset-4">
                       Ver configuración
                     </Link>
@@ -932,8 +975,8 @@ export function ImportWorkbench({ userId, isDemo, settings }: ImportWorkbenchPro
                 </div>
                 <Progress value={savePercent} aria-label="Progreso de guardado" className="h-2" />
                 <p className="mt-2 text-[11px] text-slate-500">
-                  Subiendo FIT original al bucket privado e insertando actividad, streams y
-                  geometría PostGIS.
+                  Subiendo FIT original al almacenamiento del servidor e insertando actividad,
+                  streams y geometría PostGIS.
                 </p>
               </div>
             )}
@@ -962,7 +1005,7 @@ export function ImportWorkbench({ userId, isDemo, settings }: ImportWorkbenchPro
                   <p className="mt-1 text-xs leading-relaxed text-slate-400">
                     {savedRows.length > 0
                       ? "Ya puedes verlas en el panel, explorar su detalle o consultar el mapa de calor."
-                      : "Revisa los motivos en la tabla: duplicados, errores de red o configuración de Supabase."}
+                      : "Revisa los motivos en la tabla: duplicados, errores de red o conexión con la base de datos."}
                   </p>
                   <div className="mt-3 flex flex-wrap gap-2">
                     {firstSavedId && isStoredUuid(firstSavedId) && (
@@ -1173,7 +1216,7 @@ export function ImportWorkbench({ userId, isDemo, settings }: ImportWorkbenchPro
                     disabled={!canSave}
                     title={
                       isDemo
-                        ? "Configura Supabase para activar el guardado"
+                        ? "Configura DATABASE_URL para activar el guardado"
                         : !canSave
                           ? "No hay actividades nuevas que guardar"
                           : undefined

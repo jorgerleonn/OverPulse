@@ -3,7 +3,7 @@ import { familyFromSportType, normalizeSportType } from "@/lib/fit/normalize-fit
 
 /* --------------------------------------------------------------------------
  * Normalización de streams de Strava al esquema canónico de OverPulse.
- * (Funciones puras, sin red ni Supabase.)
+ * (Funciones puras, sin red ni base de datos.)
  * -------------------------------------------------------------------------- */
 
 function finiteNumber(value: unknown): number | null {

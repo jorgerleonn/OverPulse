@@ -1,11 +1,11 @@
 import { randomBytes } from "node:crypto";
 import { NextResponse, type NextRequest } from "next/server";
 import { getViewer } from "@/lib/auth";
-import { isSupabaseConfigured } from "@/lib/env";
-import { getStravaEnv, isServiceRoleConfigured } from "@/lib/server/env";
+import { STRAVA_STATE_COOKIE } from "@/lib/auth-cookie";
+import { isDatabaseConfigured } from "@/lib/env";
+import { isSecureRequest } from "@/lib/server/auth";
+import { getStravaEnv } from "@/lib/server/env";
 import { STRAVA_AUTHORIZE_URL } from "@/lib/strava/api";
-
-const STATE_COOKIE = "strava_oauth_state";
 
 /**
  * GET /api/strava/auth
@@ -22,7 +22,7 @@ export async function GET(request: NextRequest) {
     return NextResponse.redirect(new URL("/login?next=/import", origin));
   }
 
-  if (!isSupabaseConfigured() || !isServiceRoleConfigured()) {
+  if (!isDatabaseConfigured()) {
     return toImport("server_not_configured");
   }
 
@@ -41,9 +41,9 @@ export async function GET(request: NextRequest) {
   authorizeUrl.searchParams.set("state", state);
 
   const response = NextResponse.redirect(authorizeUrl, 302);
-  response.cookies.set(STATE_COOKIE, state, {
+  response.cookies.set(STRAVA_STATE_COOKIE, state, {
     httpOnly: true,
-    secure: process.env.NODE_ENV === "production",
+    secure: isSecureRequest(request),
     sameSite: "lax",
     maxAge: 600,
     path: "/api/strava",

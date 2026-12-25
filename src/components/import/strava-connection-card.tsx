@@ -367,10 +367,11 @@ export function StravaConnectionCard({ initialStatus }: StravaConnectionCardProp
                 </li>
                 <li>
                   <span className="font-mono text-slate-400">02</span> Añade a{" "}
-                  <code className="font-mono text-slate-400">.env.local</code>:{" "}
+                  <code className="font-mono text-slate-400">.env.local</code>{" "}
                   <code className="font-mono text-[10px] text-slate-300">STRAVA_CLIENT_ID</code>,{" "}
                   <code className="font-mono text-[10px] text-slate-300">STRAVA_CLIENT_SECRET</code>{" "}
-                  y <code className="font-mono text-[10px] text-slate-300">SUPABASE_SERVICE_ROLE_KEY</code>.
+                  y la base de datos (
+                  <code className="font-mono text-[10px] text-slate-300">DATABASE_URL</code>).
                 </li>
                 <li>
                   <span className="font-mono text-slate-400">03</span> Callback domain: tu dominio (o{" "}
@@ -387,7 +388,7 @@ export function StravaConnectionCard({ initialStatus }: StravaConnectionCardProp
           </>
         )}
 
-        {/* Strava configurado pero falta Supabase real / service role */}
+        {/* Strava configurado pero falta la base de datos */}
         {status.configured && !status.serverReady && (
           <>
             <Alert variant="warning">
@@ -397,9 +398,9 @@ export function StravaConnectionCard({ initialStatus }: StravaConnectionCardProp
                 <AlertDescription>
                   <code className="font-mono text-amber-100">STRAVA_CLIENT_ID</code> y{" "}
                   <code className="font-mono text-amber-100">STRAVA_CLIENT_SECRET</code> están
-                  presentes, pero la sincronización necesita Supabase real y{" "}
-                  <code className="font-mono text-amber-100">SUPABASE_SERVICE_ROLE_KEY</code> para
-                  custodiar los tokens en el servidor.
+                  presentes, pero la sincronización necesita PostgreSQL configurado{" "}
+                  (<code className="font-mono text-amber-100">DATABASE_URL</code>) para custodiar los
+                  tokens en el servidor.
                 </AlertDescription>
               </div>
             </Alert>
@@ -425,9 +426,9 @@ export function StravaConnectionCard({ initialStatus }: StravaConnectionCardProp
             <div className="flex items-start gap-2 rounded-lg border border-white/[0.055] bg-white/[0.018] p-2.5 text-[10px] leading-relaxed text-slate-500">
               <ShieldCheck className="mt-0.5 size-3.5 shrink-0 text-emerald-400/80" />
               <p>
-                Los tokens se guardan cifrados por RLS en una tabla privada accesible solo desde
-                Route Handlers; el refresh token se renueva automáticamente. Puedes desconectar
-                cuando quieras.
+                Los tokens se guardan en la tabla privada `strava_connections` de tu PostgreSQL,
+                accesible solo desde Route Handlers del servidor; el refresh token se renueva
+                automáticamente. Puedes desconectar cuando quieras.
               </p>
             </div>
             <p className="text-[10px] leading-relaxed text-slate-600">

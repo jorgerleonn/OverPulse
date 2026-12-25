@@ -3,7 +3,6 @@ import { jsonError, requireWritableViewer } from "@/lib/api";
 import { isUuidLike } from "@/lib/data/activities";
 import { RecalcError, recalculateActivityById } from "@/lib/data/recalculate";
 import { getUserSettings } from "@/lib/data/settings";
-import { createSupabaseServerClient } from "@/lib/supabase/server";
 
 interface RouteContext {
   params: Promise<{ id: string }>;
@@ -23,8 +22,7 @@ export async function POST(_request: Request, context: RouteContext) {
 
   try {
     const settings = await getUserSettings(auth.viewer);
-    const supabase = await createSupabaseServerClient();
-    await recalculateActivityById(supabase, auth.viewer.userId, id, settings);
+    await recalculateActivityById(auth.viewer.userId, id, settings);
     return NextResponse.json({ ok: true, activityId: id });
   } catch (error) {
     if (error instanceof RecalcError) return jsonError(error.message, error.status);

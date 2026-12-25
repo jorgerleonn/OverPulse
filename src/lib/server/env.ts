@@ -11,14 +11,6 @@ function read(value: string | undefined): string {
   return /your[-_]|changeme/i.test(trimmed) ? "" : trimmed;
 }
 
-export function getServiceRoleKey(): string {
-  return read(process.env.SUPABASE_SERVICE_ROLE_KEY);
-}
-
-export function isServiceRoleConfigured(): boolean {
-  return getServiceRoleKey().length > 20;
-}
-
 export interface StravaEnv {
   clientId: string;
   clientSecret: string;
@@ -45,7 +37,5 @@ export function isStravaConfigured(origin?: string): boolean {
 export function getAppUrl(origin?: string): string {
   const explicit = read(process.env.NEXT_PUBLIC_APP_URL);
   if (explicit) return explicit.replace(/\/$/, "");
-  const vercel = read(process.env.VERCEL_URL);
-  if (vercel) return `https://${vercel.replace(/^https?:\/\//, "").replace(/\/$/, "")}`;
   return (origin || "http://localhost:3000").replace(/\/$/, "");
 }

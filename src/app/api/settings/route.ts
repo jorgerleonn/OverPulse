@@ -1,8 +1,8 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { z } from "zod";
 import { jsonError, requireWritableViewer } from "@/lib/api";
+import { queryOne } from "@/lib/db";
 import { engineToSettingsRecord, resolveEngineSettings, settingsRecordToEngine } from "@/lib/settings";
-import { createSupabaseServerClient } from "@/lib/supabase/server";
 import type {
   HrZoneDefinition,
   PaceZoneDefinition,
@@ -83,17 +83,42 @@ export async function PUT(request: NextRequest) {
   const record = engineToSettingsRecord(auth.viewer.userId, engine);
 
   try {
-    const supabase = await createSupabaseServerClient();
-    const { data: saved, error } = await supabase
-      .from("user_settings")
-      .upsert(record, { onConflict: "user_id" })
-      .select("*")
-      .single();
+    const saved = await queryOne<UserSettingsRecord>(
+      `insert into public.user_settings (
+         user_id, max_hr, rest_hr, threshold_pace_s_km, hr_zones, pace_zones,
+         min_moving_speed_ms, elev_smooth_window, elev_hysteresis_m, grade_window_m, units
+       ) values ($1, $2, $3, $4, $5::jsonb, $6::jsonb, $7, $8, $9, $10, $11)
+       on conflict (user_id) do update set
+         max_hr = excluded.max_hr,
+         rest_hr = excluded.rest_hr,
+         threshold_pace_s_km = excluded.threshold_pace_s_km,
+         hr_zones = excluded.hr_zones,
+         pace_zones = excluded.pace_zones,
+         min_moving_speed_ms = excluded.min_moving_speed_ms,
+         elev_smooth_window = excluded.elev_smooth_window,
+         elev_hysteresis_m = excluded.elev_hysteresis_m,
+         grade_window_m = excluded.grade_window_m,
+         units = excluded.units
+       returning *`,
+      [
+        record.user_id,
+        record.max_hr,
+        record.rest_hr,
+        record.threshold_pace_s_km,
+        record.hr_zones ? JSON.stringify(record.hr_zones) : null,
+        record.pace_zones ? JSON.stringify(record.pace_zones) : null,
+        record.min_moving_speed_ms,
+        record.elev_smooth_window,
+        record.elev_hysteresis_m,
+        record.grade_window_m,
+        record.units,
+      ],
+    );
 
-    if (error) return jsonError("No se pudieron guardar los ajustes.", 500);
+    if (!saved) return jsonError("No se pudieron guardar los ajustes.", 500);
     return NextResponse.json({
       ok: true,
-      settings: settingsRecordToEngine(saved as unknown as Partial<UserSettingsRecord>),
+      settings: settingsRecordToEngine(saved),
     });
   } catch {
     return jsonError("No se pudieron guardar los ajustes.", 500);

@@ -1,10 +1,9 @@
 import { describe, expect, it } from "vitest";
-import type { SupabaseClient } from "@supabase/supabase-js";
 import {
   addExistingActivities,
   classifyImportedBatch,
+  collectExistingLookup,
   emptyExistingIndex,
-  loadExistingIndex,
   signatureFor,
   type ExistingActivityLite,
   type ExistingIndex,
@@ -129,74 +128,39 @@ describe("classifyImportedBatch", () => {
   });
 });
 
-describe("loadExistingIndex", () => {
-  it("consulta hashes, IDs externos y ventana temporal, y combina los resultados", async () => {
-    const calls: string[] = [];
-    const rowA = existing({ id: "a", hash: "h1", externalId: "e1", startedAt: "2026-12-20T08:00:00Z", distanceM: 5000 });
-    const rowB = existing({ id: "b", startedAt: "2026-12-21T09:00:00Z", distanceM: 3000 });
-
-    const fake = {
-      from(table: string) {
-        expect(table).toBe("activities");
-        return {
-          select(columns: string) {
-            expect(columns).toContain("file_hash");
-            return {
-              in: async (column: string, values: string[]) => {
-                calls.push(`${column}:${values.length}`);
-                if (column === "file_hash") return { data: [rowA], error: null };
-                if (column === "external_id") return { data: [], error: null };
-                return { data: [], error: null };
-              },
-              gte: (column: string, value: string) => ({
-                lte: (column2: string, value2: string) => {
-                  calls.push(`range:${column}:${column2}:${value}:${value2}`);
-                  return {
-                    limit: async (n: number) => {
-                      calls.push(`limit:${n}`);
-                      return { data: [rowB], error: null };
-                    },
-                  };
-                },
-              }),
-            };
-          },
-        };
-      },
-    };
-
-    const index = await loadExistingIndex(fake as unknown as SupabaseClient, [
-      payload({ rowId: "r1", hash: "h1", externalId: "e1", startedAt: "2026-12-20T08:00:00Z", distanceM: 5000 }),
-      payload({ rowId: "r2", hash: "h2", externalId: "e2", startedAt: "2026-12-21T09:00:00Z", distanceM: 3000 }),
-      payload({ rowId: "r3", hash: "h3", startedAt: "2026-12-21T09:00:00Z", distanceM: 3100 }),
+describe("collectExistingLookup", () => {
+  it("agrupa hashes e IDs externos únicos y calcula la ventana temporal ±2 s", () => {
+    const criteria = collectExistingLookup([
+      payload({ rowId: "r1", hash: "h1", externalId: "e1", startedAt: "2026-12-20T08:00:00.000Z", distanceM: 5000 }),
+      payload({ rowId: "r2", hash: "h1", externalId: "e1", startedAt: "2026-12-20T08:00:00.000Z", distanceM: 5000 }),
+      payload({ rowId: "r3", hash: "h2", startedAt: "2026-12-21T09:00:00.000Z", distanceM: 3000 }),
+      payload({ rowId: "r4", hash: "h3", externalId: "e2", startedAt: "2026-12-21T09:00:00.000Z", distanceM: 3100 }),
     ]);
 
-    expect(index.byHash.get("h1")?.id).toBe("a");
-    expect(index.byExternal.get("e1")?.id).toBe("a");
-    expect(index.bySignature.get(signatureFor("2026-12-21T09:00:00Z", 3000))?.id).toBe("b");
-    expect(calls).toContain("file_hash:3");
-    expect(calls).toContain("external_id:2");
-    expect(calls.some((call) => call.startsWith("range:started_at"))).toBe(true);
-    expect(calls).toContain("limit:5000");
+    expect(criteria.hashes).toEqual(["h1", "h2", "h3"]);
+    expect(criteria.externalIds).toEqual(["e1", "e2"]);
+    expect(criteria.startedAtRange).toEqual({
+      fromIso: "2026-12-20T07:59:58.000Z",
+      toIso: "2026-12-21T09:00:02.000Z",
+    });
   });
 
-  it("no consulta nada si no hay payloads y propaga errores de Supabase", async () => {
-    const untouched = {} as SupabaseClient;
-    expect(await loadExistingIndex(untouched, [])).toEqual(emptyExistingIndex());
+  it("normaliza hashes a minúsculas e ignora valores vacíos o fechas inválidas", () => {
+    const criteria = collectExistingLookup([
+      payload({ rowId: "r1", hash: "ABCD", externalId: null, startedAt: "2026-12-20T08:00:00Z", distanceM: 1000 }),
+      { fileHash: "", externalId: "", startedAtMs: Number.NaN } as unknown as ParsedActivityPayload,
+    ]);
+    expect(criteria.hashes).toEqual(["abcd"]);
+    expect(criteria.externalIds).toEqual([]);
+    expect(criteria.startedAtRange).not.toBeNull();
+    expect(criteria.startedAtRange?.fromIso).toBe("2026-12-20T07:59:58.000Z");
+  });
 
-    const failing = {
-      from: () => ({
-        select: () => ({
-          in: async () => ({ data: null, error: { message: "RLS denegó la consulta" } }),
-          gte: () => ({ lte: () => ({ limit: async () => ({ data: [], error: null }) }) }),
-        }),
-      }),
-    } as unknown as SupabaseClient;
-
-    await expect(
-      loadExistingIndex(failing, [
-        payload({ rowId: "r", hash: "h", startedAt: "2026-12-20T08:00:00Z", distanceM: 1000 }),
-      ]),
-    ).rejects.toThrow("RLS denegó la consulta");
+  it("devuelve listas vacías y sin ventana temporal si no hay payloads", () => {
+    expect(collectExistingLookup([])).toEqual({
+      hashes: [],
+      externalIds: [],
+      startedAtRange: null,
+    });
   });
 });

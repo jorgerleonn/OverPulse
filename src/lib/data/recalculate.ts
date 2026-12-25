@@ -1,11 +1,11 @@
 import "server-only";
-import type { SupabaseClient } from "@supabase/supabase-js";
 import { recomputeFromColumns } from "@/lib/analytics/metrics";
 import type {
   ActivitySummaryMetrics,
   AnalyticsSettings,
   StreamColumns,
 } from "@/lib/analytics/types";
+import { queryOne, withTransaction } from "@/lib/db";
 
 /** Error con código HTTP controlado para recálculos. */
 export class RecalcError extends Error {
@@ -50,23 +50,28 @@ export function activityMetricsPatchFromSummary(
 
 /**
  * Recalcula una actividad a partir de su `points_json` con los ajustes dados
- * y actualiza `activity_streams` + `activities`. Lanza RecalcError para
- * errores de negocio (sin streams, muestras insuficientes, no encontrada).
+ * y actualiza `activity_streams` + `activities` en una transacción. Lanza
+ * RecalcError para errores de negocio (sin streams, muestras insuficientes,
+ * no encontrada).
  */
 export async function recalculateActivityById(
-  supabase: SupabaseClient,
   userId: string,
   activityId: string,
   settings: AnalyticsSettings,
 ): Promise<void> {
-  const { data: stream, error: streamReadError } = await supabase
-    .from("activity_streams")
-    .select("activity_id, points_json")
-    .eq("activity_id", activityId)
-    .eq("user_id", userId)
-    .maybeSingle();
+  let stream: { points_json: StreamColumns | null } | null;
+  try {
+    stream = await queryOne<{ points_json: StreamColumns | null }>(
+      `select points_json
+         from public.activity_streams
+        where activity_id = $1 and user_id = $2
+        limit 1`,
+      [activityId, userId],
+    );
+  } catch {
+    throw new Error("No se pudieron leer los streams.");
+  }
 
-  if (streamReadError) throw new Error("No se pudieron leer los streams.");
   if (!stream) {
     throw new RecalcError(
       "La actividad no tiene streams guardados; vuelve a importar el archivo FIT para recalcular.",
@@ -74,37 +79,51 @@ export async function recalculateActivityById(
     );
   }
 
-  const columns = stream.points_json as StreamColumns | null;
+  const columns = stream.points_json;
   if (!columns || !Array.isArray(columns.t) || columns.t.length < 2) {
     throw new RecalcError("Los streams de la actividad no contienen muestras suficientes.", 422);
   }
 
   const metrics = recomputeFromColumns(columns, settings);
-
-  const { error: streamUpdateError } = await supabase
-    .from("activity_streams")
-    .update({
-      points_json: metrics.streams.columns,
-      splits_km: metrics.splits,
-      best_efforts: metrics.bestEfforts,
-      zones: metrics.zones,
-      grade_distribution: metrics.gradeDistribution,
-    })
-    .eq("activity_id", activityId)
-    .eq("user_id", userId);
-
-  if (streamUpdateError) throw new Error("No se pudieron actualizar los streams recalculados.");
-
-  const { data: updated, error: activityUpdateError } = await supabase
-    .from("activities")
-    .update(activityMetricsPatchFromSummary(metrics.summary))
-    .eq("id", activityId)
-    .eq("user_id", userId)
-    .select("id")
-    .maybeSingle();
-
-  if (activityUpdateError) {
-    throw new Error("No se pudo actualizar el resumen de la actividad.");
+  const patch = activityMetricsPatchFromSummary(metrics.summary);
+  const columnsToUpdate = Object.keys(patch).filter((column) => /^[a-z_]+$/.test(column));
+  if (columnsToUpdate.length === 0) {
+    throw new Error("No hay métricas que actualizar.");
   }
-  if (!updated) throw new RecalcError("Actividad no encontrada.", 404);
+  const setClause = columnsToUpdate.map((column, index) => `${column} = $${index + 3}`).join(", ");
+
+  await withTransaction(async (client) => {
+    const streamUpdate = await client.query(
+      `update public.activity_streams
+          set points_json = $3::jsonb,
+              splits_km = $4::jsonb,
+              best_efforts = $5::jsonb,
+              zones = $6::jsonb,
+              grade_distribution = $7::jsonb
+        where activity_id = $1 and user_id = $2`,
+      [
+        activityId,
+        userId,
+        JSON.stringify(metrics.streams.columns),
+        JSON.stringify(metrics.splits),
+        JSON.stringify(metrics.bestEfforts),
+        JSON.stringify(metrics.zones),
+        JSON.stringify(metrics.gradeDistribution),
+      ],
+    );
+    if ((streamUpdate.rowCount ?? 0) === 0) {
+      throw new RecalcError("Actividad no encontrada.", 404);
+    }
+
+    const activityUpdate = await client.query(
+      `update public.activities
+          set ${setClause}
+        where id = $1 and user_id = $2
+        returning id`,
+      [activityId, userId, ...columnsToUpdate.map((column) => patch[column])],
+    );
+    if ((activityUpdate.rowCount ?? 0) === 0) {
+      throw new RecalcError("Actividad no encontrada.", 404);
+    }
+  });
 }

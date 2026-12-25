@@ -2,7 +2,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { z } from "zod";
 import { jsonError, requireWritableViewer } from "@/lib/api";
 import { isUuidLike } from "@/lib/data/activities";
-import { createSupabaseServerClient } from "@/lib/supabase/server";
+import { queryOne } from "@/lib/db";
 
 const PatchActivitySchema = z
   .object({
@@ -21,8 +21,9 @@ interface RouteContext {
 
 /**
  * PATCH /api/activities/[id]
- * Edita nombre y notas (metadata.notes / metadata.description). RLS limita la
- * actualización al propietario; nunca se confía en el user_id del cliente.
+ * Edita nombre y notas (metadata.notes / metadata.description). Todas las
+ * consultas filtran por el usuario de la sesión; nunca se confía en un
+ * `user_id` del cliente.
  */
 export async function PATCH(request: NextRequest, context: RouteContext) {
   const auth = await requireWritableViewer();
@@ -44,37 +45,31 @@ export async function PATCH(request: NextRequest, context: RouteContext) {
   }
 
   try {
-    const supabase = await createSupabaseServerClient();
-
-    const { data: current, error: readError } = await supabase
-      .from("activities")
-      .select("id, metadata")
-      .eq("id", id)
-      .eq("user_id", auth.viewer.userId)
-      .maybeSingle();
-
-    if (readError) return jsonError("No se pudo leer la actividad.", 500);
+    const current = await queryOne<{ id: string; metadata: Record<string, unknown> | null }>(
+      `select id, metadata
+         from public.activities
+        where id = $1 and user_id = $2
+        limit 1`,
+      [id, auth.viewer.userId],
+    );
     if (!current) return jsonError("Actividad no encontrada.", 404);
 
     const previousMetadata =
-      current.metadata && typeof current.metadata === "object"
-        ? (current.metadata as Record<string, unknown>)
-        : {};
+      current.metadata && typeof current.metadata === "object" ? current.metadata : {};
     const metadata: Record<string, unknown> = {
       ...previousMetadata,
       notes: parsed.data.notes,
       description: parsed.data.notes,
     };
 
-    const { data: updated, error: updateError } = await supabase
-      .from("activities")
-      .update({ name: parsed.data.name, metadata })
-      .eq("id", id)
-      .eq("user_id", auth.viewer.userId)
-      .select("id, name, metadata")
-      .maybeSingle();
-
-    if (updateError) return jsonError("No se pudieron guardar los cambios.", 500);
+    const updated = await queryOne<{ id: string; name: string; metadata: Record<string, unknown> }>(
+      `update public.activities
+          set name = $3,
+              metadata = $4::jsonb
+        where id = $1 and user_id = $2
+        returning id, name, metadata`,
+      [id, auth.viewer.userId, parsed.data.name, JSON.stringify(metadata)],
+    );
     if (!updated) return jsonError("Actividad no encontrada.", 404);
 
     return NextResponse.json({ ok: true, activity: updated });

@@ -1,5 +1,6 @@
 import "server-only";
-import type { SupabaseClient } from "@supabase/supabase-js";
+import { query, queryOne } from "@/lib/db";
+import { toIso, toIsoOrNull } from "@/lib/data/rows";
 import { STRAVA_TOKEN_URL } from "@/lib/strava/api";
 import type { StravaConnectionRow } from "@/types/database";
 import { getStravaEnv } from "@/lib/server/env";
@@ -123,51 +124,74 @@ export async function exchangeAuthorizationCode(code: string): Promise<StravaTok
   };
 }
 
-/** Recupera la conexión (incluidos tokens) usando el cliente service role. */
-export async function getStravaConnection(
-  admin: SupabaseClient,
-  userId: string,
-): Promise<StravaConnectionRow | null> {
-  const { data, error } = await admin
-    .from("strava_connections")
-    .select("user_id, athlete_id, access_token, refresh_token, expires_at, last_synced_at, scope, created_at, updated_at")
-    .eq("user_id", userId)
-    .maybeSingle();
-  if (error) throw new StravaTokenError("No se pudo leer la conexión de Strava.");
-  return (data as unknown as StravaConnectionRow | null) ?? null;
+/** Recupera la conexión (incluidos tokens) directamente de PostgreSQL. */
+export async function getStravaConnection(userId: string): Promise<StravaConnectionRow | null> {
+  let row: Record<string, unknown> | null;
+  try {
+    row = await queryOne<Record<string, unknown>>(
+      `select user_id, athlete_id, access_token, refresh_token, expires_at,
+              last_synced_at, scope, created_at, updated_at
+         from public.strava_connections
+        where user_id = $1
+        limit 1`,
+      [userId],
+    );
+  } catch {
+    throw new StravaTokenError("No se pudo leer la conexión de Strava.");
+  }
+  if (!row) return null;
+  return {
+    user_id: String(row.user_id),
+    athlete_id: Number(row.athlete_id),
+    access_token: String(row.access_token),
+    refresh_token: String(row.refresh_token),
+    expires_at: toIso(row.expires_at),
+    last_synced_at: toIsoOrNull(row.last_synced_at),
+    scope: (row.scope as string | null) ?? null,
+    created_at: toIso(row.created_at),
+    updated_at: toIso(row.updated_at),
+  };
 }
 
-export async function saveStravaConnection(
-  admin: SupabaseClient,
-  input: {
-    userId: string;
-    athleteId: number;
-    accessToken: string;
-    refreshToken: string;
-    expiresAt: string;
-    scope: string | null;
-  },
-): Promise<void> {
-  const { error } = await admin.from("strava_connections").upsert(
-    {
-      user_id: input.userId,
-      athlete_id: input.athleteId,
-      access_token: input.accessToken,
-      refresh_token: input.refreshToken,
-      expires_at: input.expiresAt,
-      scope: input.scope,
-    },
-    { onConflict: "user_id" },
-  );
-  if (error) throw new StravaTokenError("No se pudo guardar la conexión de Strava.");
+export async function saveStravaConnection(input: {
+  userId: string;
+  athleteId: number;
+  accessToken: string;
+  refreshToken: string;
+  expiresAt: string;
+  scope: string | null;
+}): Promise<void> {
+  try {
+    await query(
+      `insert into public.strava_connections
+         (user_id, athlete_id, access_token, refresh_token, expires_at, scope)
+       values ($1, $2, $3, $4, $5::timestamptz, $6)
+       on conflict (user_id) do update set
+         athlete_id = excluded.athlete_id,
+         access_token = excluded.access_token,
+         refresh_token = excluded.refresh_token,
+         expires_at = excluded.expires_at,
+         scope = excluded.scope`,
+      [
+        input.userId,
+        input.athleteId,
+        input.accessToken,
+        input.refreshToken,
+        input.expiresAt,
+        input.scope,
+      ],
+    );
+  } catch {
+    throw new StravaTokenError("No se pudo guardar la conexión de Strava.");
+  }
 }
 
-export async function deleteStravaConnection(
-  admin: SupabaseClient,
-  userId: string,
-): Promise<void> {
-  const { error } = await admin.from("strava_connections").delete().eq("user_id", userId);
-  if (error) throw new StravaTokenError("No se pudo eliminar la conexión de Strava.");
+export async function deleteStravaConnection(userId: string): Promise<void> {
+  try {
+    await query("delete from public.strava_connections where user_id = $1", [userId]);
+  } catch {
+    throw new StravaTokenError("No se pudo eliminar la conexión de Strava.");
+  }
 }
 
 export interface ValidTokenResult {
@@ -181,14 +205,11 @@ export interface ValidTokenResult {
  * con el refresh token y persiste la rotación en `strava_connections`.
  * Los tokens nunca salen de este módulo salvo como cabecera Authorization.
  */
-export async function getValidStravaAccessToken(
-  admin: SupabaseClient,
-  userId: string,
-): Promise<ValidTokenResult> {
+export async function getValidStravaAccessToken(userId: string): Promise<ValidTokenResult> {
   const env = getStravaEnv();
   if (!env.configured) throw new StravaNotConfiguredError();
 
-  const connection = await getStravaConnection(admin, userId);
+  const connection = await getStravaConnection(userId);
   if (!connection) throw new StravaNotConnectedError();
 
   const expiresMs = Date.parse(connection.expires_at);
@@ -216,20 +237,21 @@ export async function getValidStravaAccessToken(
       ? payload.refresh_token
       : connection.refresh_token;
   const newExpiresAt = expiresAtIso(payload);
-  const newScope =
-    typeof payload.scope === "string" ? payload.scope : connection.scope;
+  const newScope = typeof payload.scope === "string" ? payload.scope : connection.scope;
 
-  const { error } = await admin
-    .from("strava_connections")
-    .update({
-      access_token: newAccessToken,
-      refresh_token: newRefreshToken,
-      expires_at: newExpiresAt,
-      scope: newScope,
-    })
-    .eq("user_id", userId);
-
-  if (error) throw new StravaTokenError("No se pudo guardar el token renovado de Strava.");
+  try {
+    await query(
+      `update public.strava_connections
+          set access_token = $2,
+              refresh_token = $3,
+              expires_at = $4::timestamptz,
+              scope = $5
+        where user_id = $1`,
+      [userId, newAccessToken, newRefreshToken, newExpiresAt, newScope],
+    );
+  } catch {
+    throw new StravaTokenError("No se pudo guardar el token renovado de Strava.");
+  }
 
   return {
     accessToken: newAccessToken,

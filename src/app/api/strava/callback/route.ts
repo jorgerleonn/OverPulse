@@ -1,17 +1,15 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { getViewer } from "@/lib/auth";
-import { isSupabaseConfigured } from "@/lib/env";
-import { isServiceRoleConfigured } from "@/lib/server/env";
+import { STRAVA_STATE_COOKIE } from "@/lib/auth-cookie";
+import { isDatabaseConfigured } from "@/lib/env";
+import { isSecureRequest } from "@/lib/server/auth";
 import { exchangeAuthorizationCode, saveStravaConnection } from "@/lib/strava/tokens";
-import { getSupabaseAdminClient } from "@/lib/supabase/admin";
-
-const STATE_COOKIE = "strava_oauth_state";
 
 /**
  * GET /api/strava/callback
  * Valida `state` contra la cookie, canjea el `code` por tokens, los guarda en
- * `strava_connections` (service role) y redirige a /import con un código de
- * estado. Los tokens nunca se exponen en la URL ni en la respuesta.
+ * `strava_connections` y redirige a /import con un código de estado. Los
+ * tokens nunca se exponen en la URL ni en la respuesta.
  */
 export async function GET(request: NextRequest) {
   const origin = request.nextUrl.origin;
@@ -19,9 +17,9 @@ export async function GET(request: NextRequest) {
 
   const redirectWithClearedState = (code: string) => {
     const response = NextResponse.redirect(new URL(`/import?strava=${code}`, origin));
-    response.cookies.set(STATE_COOKIE, "", {
+    response.cookies.set(STRAVA_STATE_COOKIE, "", {
       httpOnly: true,
-      secure: process.env.NODE_ENV === "production",
+      secure: isSecureRequest(request),
       sameSite: "lax",
       maxAge: 0,
       path: "/api/strava",
@@ -32,7 +30,7 @@ export async function GET(request: NextRequest) {
   if (url.searchParams.get("error")) return redirectWithClearedState("denied");
 
   const state = url.searchParams.get("state");
-  const cookieState = request.cookies.get(STATE_COOKIE)?.value;
+  const cookieState = request.cookies.get(STRAVA_STATE_COOKIE)?.value;
   if (!state || !cookieState || state !== cookieState) {
     return redirectWithClearedState("state_error");
   }
@@ -45,16 +43,13 @@ export async function GET(request: NextRequest) {
     return NextResponse.redirect(new URL("/login?next=/import", origin));
   }
 
-  if (!isSupabaseConfigured() || !isServiceRoleConfigured()) {
+  if (!isDatabaseConfigured()) {
     return redirectWithClearedState("server_not_configured");
   }
 
-  const admin = getSupabaseAdminClient();
-  if (!admin) return redirectWithClearedState("server_not_configured");
-
   try {
     const token = await exchangeAuthorizationCode(code);
-    await saveStravaConnection(admin, {
+    await saveStravaConnection({
       userId: viewer.userId,
       athleteId: token.athleteId,
       accessToken: token.accessToken,

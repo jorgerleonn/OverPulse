@@ -2,8 +2,9 @@ import { NextResponse, type NextRequest } from "next/server";
 import { z } from "zod";
 import { jsonError, requireWritableViewer } from "@/lib/api";
 import { getUserSettings } from "@/lib/data/settings";
-import { isSupabaseConfigured } from "@/lib/env";
-import { getStravaEnv, isServiceRoleConfigured } from "@/lib/server/env";
+import { query } from "@/lib/db";
+import { isDatabaseConfigured } from "@/lib/env";
+import { getStravaEnv } from "@/lib/server/env";
 import { STRAVA_API_BASE, StravaHttpError, stravaGetJson } from "@/lib/strava/api";
 import { processStravaActivity, type ExistingStravaActivity } from "@/lib/strava/sync";
 import {
@@ -17,8 +18,6 @@ import type {
   StravaRateLimit,
   StravaSyncBatchResponse,
 } from "@/lib/strava/types";
-import { getSupabaseAdminClient } from "@/lib/supabase/admin";
-import { createSupabaseServerClient } from "@/lib/supabase/server";
 
 export const maxDuration = 60;
 
@@ -72,9 +71,9 @@ export async function POST(request: NextRequest) {
   const auth = await requireWritableViewer();
   if (auth.response) return auth.response;
 
-  if (!isSupabaseConfigured() || !isServiceRoleConfigured()) {
+  if (!isDatabaseConfigured()) {
     return jsonError(
-      "La sincronización con Strava no está disponible: faltan variables de servidor (Supabase service role).",
+      "La sincronización con Strava no está disponible: falta DATABASE_URL en el servidor.",
       503,
     );
   }
@@ -111,16 +110,8 @@ export async function POST(request: NextRequest) {
     }
   }
 
-  const admin = getSupabaseAdminClient();
-  if (!admin) {
-    return jsonError("La integración con Strava no está disponible en este entorno.", 503);
-  }
-
   try {
-    const { accessToken, connection } = await getValidStravaAccessToken(
-      admin,
-      auth.viewer.userId,
-    );
+    const { accessToken, connection } = await getValidStravaAccessToken(auth.viewer.userId);
 
     if (mode === "incremental") {
       const lastMs = connection.last_synced_at ? Date.parse(connection.last_synced_at) : Number.NaN;
@@ -151,27 +142,23 @@ export async function POST(request: NextRequest) {
       : [];
 
     const slice = list.slice(offset, offset + batchSize);
-    const supabase = await createSupabaseServerClient();
     const settings = await getUserSettings(auth.viewer);
 
     /* -------------------- Actividades ya existentes ---------------------- */
     const existingByExternal = new Map<string, ExistingStravaActivity>();
     if (slice.length > 0) {
       const externalIds = slice.map((item) => String(item.id));
-      const { data: existingRows, error: existingError } = await supabase
-        .from("activities")
-        .select("id, source, external_id")
-        .eq("user_id", auth.viewer.userId)
-        .in("external_id", externalIds);
-
-      if (existingError) {
-        return jsonError("No se pudieron comprobar las actividades existentes.", 500);
-      }
-      for (const row of (existingRows ?? []) as unknown as Array<{
+      const existingRows = await query<{
         id: string;
         source: string;
         external_id: string | null;
-      }>) {
+      }>(
+        `select id, source, external_id
+           from public.activities
+          where user_id = $1 and external_id = any($2::text[])`,
+        [auth.viewer.userId, externalIds],
+      );
+      for (const row of existingRows) {
         if (row.external_id) {
           existingByExternal.set(row.external_id, {
             id: row.id,
@@ -207,7 +194,6 @@ export async function POST(request: NextRequest) {
 
       try {
         const result = await processStravaActivity({
-          supabase,
           userId: auth.viewer.userId,
           listItem,
           accessToken,
@@ -245,11 +231,17 @@ export async function POST(request: NextRequest) {
     let lastSyncedAt: string | null = connection.last_synced_at;
     if (done && mode === "incremental" && !hadFailures && failed === 0) {
       const nowIso = new Date().toISOString();
-      const { error: updateError } = await admin
-        .from("strava_connections")
-        .update({ last_synced_at: nowIso })
-        .eq("user_id", auth.viewer.userId);
-      if (!updateError) lastSyncedAt = nowIso;
+      try {
+        await query(
+          `update public.strava_connections
+              set last_synced_at = $2::timestamptz
+            where user_id = $1`,
+          [auth.viewer.userId, nowIso],
+        );
+        lastSyncedAt = nowIso;
+      } catch {
+        // si no se puede actualizar el contador, la sync sigue siendo válida
+      }
     }
 
     if (rateLimit.limit.length === 0 && listRateLimit.limit.length > 0) {

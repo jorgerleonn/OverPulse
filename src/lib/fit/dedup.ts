@@ -1,4 +1,3 @@
-import type { SupabaseClient } from "@supabase/supabase-js";
 import type { ParsedActivityPayload } from "@/lib/fit/types";
 
 export interface ExistingActivityLite {
@@ -137,62 +136,50 @@ export function classifyImportedBatch(
   return duplicates;
 }
 
-function chunk<T>(items: T[], size: number): T[][] {
-  const chunks: T[][] = [];
-  for (let i = 0; i < items.length; i += size) chunks.push(items.slice(i, i + size));
-  return chunks;
+export interface ExistingLookupCriteria {
+  /** Hashes SHA-256 únicos (en minúsculas) a buscar. */
+  hashes: string[];
+  /** IDs externos (Strava) únicos a buscar. */
+  externalIds: string[];
+  /** Ventana temporal ±2 s alrededor de los inicios del lote. */
+  startedAtRange: { fromIso: string; toIso: string } | null;
 }
 
-const LITE_COLUMNS = "id, file_hash, external_id, started_at, distance_m, name";
-
 /**
- * Carga los candidatos existentes del usuario para deduplicar la vista
- * previa (RLS: solo filas propias). Tres consultas acotadas: hashes, IDs
- * externos y ventana temporal de inicio.
+ * Calcula los criterios de búsqueda de candidatos existentes para deduplicar
+ * el lote (hash, ID externo y ventana de inicio). Función pura: la consulta
+ * a PostgreSQL se hace en el servidor (`findExistingActivities`).
  */
-export async function loadExistingIndex(
-  supabase: SupabaseClient,
-  payloads: ParsedActivityPayload[],
-): Promise<ExistingIndex> {
-  const index = emptyExistingIndex();
-  if (payloads.length === 0) return index;
-
-  const hashes = Array.from(new Set(payloads.map((row) => row.fileHash).filter(Boolean)));
-  const externalIds = Array.from(
-    new Set(payloads.map((row) => row.externalId).filter((id): id is string => Boolean(id))),
+export function collectExistingLookup(
+  payloads: Array<Pick<ParsedActivityPayload, "fileHash" | "externalId" | "startedAtMs">>,
+): ExistingLookupCriteria {
+  const hashes = Array.from(
+    new Set(
+      payloads
+        .map((row) => (row.fileHash ?? "").toLowerCase())
+        .filter((hash) => hash.length > 0),
+    ),
   );
-  const times = payloads.map((row) => row.startedAtMs).filter((ms) => Number.isFinite(ms));
-  const minTime = times.length > 0 ? Math.min(...times) : Date.now();
-  const maxTime = times.length > 0 ? Math.max(...times) : Date.now();
+  const externalIds = Array.from(
+    new Set(
+      payloads
+        .map((row) => row.externalId)
+        .filter((id): id is string => typeof id === "string" && id.length > 0),
+    ),
+  );
+  const times = payloads
+    .map((row) => row.startedAtMs)
+    .filter((ms) => Number.isFinite(ms));
 
-  for (const part of chunk(hashes, 80)) {
-    const { data, error } = await supabase
-      .from("activities")
-      .select(LITE_COLUMNS)
-      .in("file_hash", part);
-    if (error) throw new Error(error.message);
-    addExistingActivities(index, (data ?? []) as unknown as ExistingActivityLite[]);
-  }
-
-  for (const part of chunk(externalIds, 80)) {
-    const { data, error } = await supabase
-      .from("activities")
-      .select(LITE_COLUMNS)
-      .in("external_id", part);
-    if (error) throw new Error(error.message);
-    addExistingActivities(index, (data ?? []) as unknown as ExistingActivityLite[]);
-  }
-
-  if (times.length > 0) {
-    const { data, error } = await supabase
-      .from("activities")
-      .select(LITE_COLUMNS)
-      .gte("started_at", new Date(minTime - 2000).toISOString())
-      .lte("started_at", new Date(maxTime + 2000).toISOString())
-      .limit(5000);
-    if (error) throw new Error(error.message);
-    addExistingActivities(index, (data ?? []) as unknown as ExistingActivityLite[]);
-  }
-
-  return index;
+  return {
+    hashes,
+    externalIds,
+    startedAtRange:
+      times.length > 0
+        ? {
+            fromIso: new Date(Math.min(...times) - 2000).toISOString(),
+            toIso: new Date(Math.max(...times) + 2000).toISOString(),
+          }
+        : null,
+  };
 }

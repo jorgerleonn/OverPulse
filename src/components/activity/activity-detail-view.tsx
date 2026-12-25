@@ -208,7 +208,7 @@ export function ActivityDetailView({ detail, units, isDemo }: ActivityDetailView
       setDemoEdit(values);
       setEditOpen(false);
       toast.success("Cambios aplicados en modo demo", {
-        description: "No se guardan al recargar: configura Supabase para persistirlos.",
+        description: "No se guardan al recargar: configura DATABASE_URL para persistirlos.",
       });
       return;
     }
@@ -380,7 +380,7 @@ export function ActivityDetailView({ detail, units, isDemo }: ActivityDetailView
               disabled={isDemo || recalcing}
               title={
                 isDemo
-                  ? "Modo demo: cambia los ajustes y recalcula en tu entorno Supabase"
+                  ? "Modo demo: cambia los ajustes y recalcula con la base de datos configurada"
                   : "Recalcular métricas con los ajustes actuales (suavizado, FC máx, umbral…)"
               }
             >
@@ -575,7 +575,7 @@ export function ActivityDetailView({ detail, units, isDemo }: ActivityDetailView
 
         <p className="mt-5 text-center text-[10px] text-slate-700">
           OverPulse · métricas calculadas con modelo propio (GAP Minetti, splits y best efforts
-          interpolados) · {isDemo ? "modo demo" : "datos privados por RLS"}
+          interpolados) · {isDemo ? "modo demo" : "datos privados de tu cuenta"}
         </p>
       </div>
 

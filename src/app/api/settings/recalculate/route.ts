@@ -3,7 +3,7 @@ import { z } from "zod";
 import { jsonError, requireWritableViewer } from "@/lib/api";
 import { recalculateActivityById } from "@/lib/data/recalculate";
 import { getUserSettings } from "@/lib/data/settings";
-import { createSupabaseServerClient } from "@/lib/supabase/server";
+import { query, queryOne } from "@/lib/db";
 
 const BodySchema = z
   .object({
@@ -36,26 +36,27 @@ export async function POST(request: NextRequest) {
   const { offset, limit } = parsed.data;
 
   try {
-    const supabase = await createSupabaseServerClient();
     const settings = await getUserSettings(auth.viewer);
-
-    const { data: rows, error: listError, count } = await supabase
-      .from("activities")
-      .select("id", { count: "exact" })
-      .order("started_at", { ascending: true })
-      .order("id", { ascending: true })
-      .range(offset, offset + limit - 1);
-
-    if (listError) return jsonError("No se pudieron listar las actividades.", 500);
-
-    const ids = ((rows ?? []) as unknown as Array<{ id: string }>).map((row) => row.id);
-    const total = typeof count === "number" ? count : offset + ids.length;
+    const rows = await query<{ id: string }>(
+      `select id
+         from public.activities
+        where user_id = $1
+        order by started_at asc, id asc
+        limit $2 offset $3`,
+      [auth.viewer.userId, limit, offset],
+    );
+    const countRow = await queryOne<{ count: number | string }>(
+      `select count(*)::int as count from public.activities where user_id = $1`,
+      [auth.viewer.userId],
+    );
+    const ids = rows.map((row) => row.id);
+    const total = Number(countRow?.count ?? offset + ids.length);
 
     let updated = 0;
     let failed = 0;
     for (const id of ids) {
       try {
-        await recalculateActivityById(supabase, auth.viewer.userId, id, settings);
+        await recalculateActivityById(auth.viewer.userId, id, settings);
         updated += 1;
       } catch {
         failed += 1;

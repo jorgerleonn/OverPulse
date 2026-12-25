@@ -1,12 +1,13 @@
 import "server-only";
 import { redirect } from "next/navigation";
-import { isSupabaseConfigured } from "@/lib/env";
+import { SESSION_COOKIE } from "@/lib/auth-cookie";
+import { isDatabaseConfigured } from "@/lib/env";
 import {
   DEMO_USER_EMAIL,
   DEMO_USER_ID,
   DEMO_USER_NAME,
 } from "@/lib/constants";
-import { createSupabaseServerClient } from "@/lib/supabase/server";
+import { getCurrentSessionUser } from "@/lib/server/auth";
 
 export { DEMO_USER_ID };
 
@@ -26,34 +27,26 @@ export function getDemoViewer(): Viewer {
   };
 }
 
+/** Nombre de cookie reexportado para chequeos ligeros. */
+export { SESSION_COOKIE };
+
 /**
- * Devuelve el usuario autenticado de Supabase. En modo demo (sin variables
- * públicas de Supabase) devuelve un viewer sintético para que toda la UI sea
- * navegable. Si Supabase está configurado y no hay sesión, devuelve `null`.
+ * Devuelve el usuario autenticado (sesión local en PostgreSQL). En modo demo
+ * (sin `DATABASE_URL`) devuelve un viewer sintético para que toda la UI sea
+ * navegable. Si la base de datos está configurada y no hay sesión válida,
+ * devuelve `null`.
  */
 export async function getViewer(): Promise<Viewer | null> {
-  if (!isSupabaseConfigured()) return getDemoViewer();
+  if (!isDatabaseConfigured()) return getDemoViewer();
 
   try {
-    const supabase = await createSupabaseServerClient();
-    const {
-      data: { user },
-      error,
-    } = await supabase.auth.getUser();
-    if (error || !user) return null;
-
-    const metadata = (user.user_metadata ?? {}) as Record<string, unknown>;
-    const fullName =
-      typeof metadata.full_name === "string"
-        ? metadata.full_name
-        : typeof metadata.name === "string"
-          ? metadata.name
-          : null;
+    const user = await getCurrentSessionUser();
+    if (!user) return null;
 
     return {
       userId: user.id,
-      email: user.email ?? null,
-      displayName: fullName,
+      email: user.email,
+      displayName: user.display_name,
       isDemo: false,
     };
   } catch {

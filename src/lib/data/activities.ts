@@ -11,10 +11,11 @@ import type {
 } from "@/lib/analytics/types";
 import { emptyZoneSummary, GRADE_BUCKET_DEFINITIONS } from "@/lib/analytics/zones";
 import type { Viewer } from "@/lib/auth";
+import { query, queryOne } from "@/lib/db";
 import { getDemoDataset } from "@/lib/demo/data";
-import { isSupabaseConfigured } from "@/lib/env";
+import { isDatabaseConfigured } from "@/lib/env";
 import { getUserSettings } from "@/lib/data/settings";
-import { createSupabaseServerClient } from "@/lib/supabase/server";
+import { normalizeActivityRow, normalizeStreamRow } from "@/lib/data/rows";
 
 /** Columnas ligeras de `activities` (sin geometrías PostGIS). */
 export const ACTIVITY_SELECT_COLUMNS = [
@@ -70,37 +71,26 @@ export function isUuidLike(value: string): boolean {
   return UUID_RE.test(value);
 }
 
-const PAGE_SIZE = 1000;
 const MAX_ROWS = 10_000;
 
 /**
- * Lista todas las actividades del usuario (más recientes primero), paginando
- * para superar el límite de 1000 filas de PostgREST. En modo demo devuelve el
- * historial sintético.
+ * Lista todas las actividades del usuario (más recientes primero). En modo
+ * demo devuelve el historial sintético.
  */
 export async function getActivities(viewer: Viewer): Promise<ActivityRecord[]> {
-  if (viewer.isDemo || !isSupabaseConfigured()) {
+  if (viewer.isDemo || !isDatabaseConfigured()) {
     return getDemoDataset().activities;
   }
 
-  const supabase = await createSupabaseServerClient();
-  const rows: ActivityRecord[] = [];
-
-  for (let from = 0; from < MAX_ROWS; from += PAGE_SIZE) {
-    const { data, error } = await supabase
-      .from("activities")
-      .select(ACTIVITY_SELECT_COLUMNS)
-      .order("started_at", { ascending: false })
-      .range(from, from + PAGE_SIZE - 1);
-    if (error) {
-      throw new Error(`No se pudieron cargar las actividades: ${error.message}`);
-    }
-    const chunk = (data ?? []) as unknown as ActivityRecord[];
-    rows.push(...chunk);
-    if (chunk.length < PAGE_SIZE) break;
-  }
-
-  return rows;
+  const rows = await query<Record<string, unknown>>(
+    `select ${ACTIVITY_SELECT_COLUMNS}
+       from public.activities
+      where user_id = $1
+      order by started_at desc
+      limit $2`,
+    [viewer.userId, MAX_ROWS],
+  );
+  return rows.map(normalizeActivityRow);
 }
 
 function emptyStreamColumns(): StreamColumns {
@@ -133,7 +123,7 @@ function emptyGradeDistribution(): GradeBucket[] {
   }));
 }
 
-/** Stream vacío coherente para actividades sin telemetría (p. ej. Strava sin streams). */
+/** Stream vacío coherente para actividades sin telemetría. */
 async function buildEmptyStreamRecord(
   viewer: Viewer,
   activityId: string,
@@ -155,49 +145,42 @@ async function buildEmptyStreamRecord(
 
 /**
  * Detalle completo de una actividad (fila + streams). Devuelve `null` si no
- * existe o pertenece a otro usuario (RLS). En modo demo busca por `demo-XXXX`.
+ * existe o pertenece a otro usuario. En modo demo busca por `demo-XXXX`.
  */
 export async function getActivityDetail(
   viewer: Viewer,
   activityId: string,
 ): Promise<ActivityDetail | null> {
-  if (viewer.isDemo || !isSupabaseConfigured()) {
+  if (viewer.isDemo || !isDatabaseConfigured()) {
     const detail = getDemoDataset().details.get(activityId);
     return detail ?? null;
   }
 
   if (!isUuidLike(activityId)) return null;
 
-  const supabase = await createSupabaseServerClient();
-  const { data: activity, error: activityError } = await supabase
-    .from("activities")
-    .select(ACTIVITY_SELECT_COLUMNS)
-    .eq("id", activityId)
-    .eq("user_id", viewer.userId)
-    .maybeSingle();
-
-  if (activityError) {
-    throw new Error(`No se pudo cargar la actividad: ${activityError.message}`);
-  }
+  const activity = await queryOne<Record<string, unknown>>(
+    `select ${ACTIVITY_SELECT_COLUMNS}
+       from public.activities
+      where id = $1 and user_id = $2
+      limit 1`,
+    [activityId, viewer.userId],
+  );
   if (!activity) return null;
 
-  const { data: stream, error: streamError } = await supabase
-    .from("activity_streams")
-    .select(STREAM_SELECT_COLUMNS)
-    .eq("activity_id", activityId)
-    .eq("user_id", viewer.userId)
-    .maybeSingle();
-
-  if (streamError) {
-    throw new Error(`No se pudieron cargar los streams: ${streamError.message}`);
-  }
+  const stream = await queryOne<Record<string, unknown>>(
+    `select ${STREAM_SELECT_COLUMNS}
+       from public.activity_streams
+      where activity_id = $1 and user_id = $2
+      limit 1`,
+    [activityId, viewer.userId],
+  );
 
   const streams = stream
-    ? (stream as unknown as ActivityStreamRecord)
+    ? normalizeStreamRow(stream)
     : await buildEmptyStreamRecord(viewer, activityId);
 
   return {
-    activity: activity as unknown as ActivityRecord,
+    activity: normalizeActivityRow(activity),
     streams,
     isDemo: false,
   };
@@ -219,7 +202,7 @@ export interface ActivityAnalyticsItem {
  * megabytes al servidor). En demo se reutiliza el dataset en memoria.
  */
 export async function getActivityAnalyticsItems(viewer: Viewer): Promise<ActivityAnalyticsItem[]> {
-  if (viewer.isDemo || !isSupabaseConfigured()) {
+  if (viewer.isDemo || !isDatabaseConfigured()) {
     const dataset = getDemoDataset();
     return dataset.activities.map((activity) => {
       const detail = dataset.details.get(activity.id);
@@ -232,28 +215,29 @@ export async function getActivityAnalyticsItems(viewer: Viewer): Promise<Activit
     });
   }
 
-  const supabase = await createSupabaseServerClient();
   const activities = await getActivities(viewer);
   if (activities.length === 0) return [];
 
-  const byId = new Map<string, { bestEfforts: BestEffort[]; splits: Split[]; zones: ZoneSummary | null }>();
+  const byId = new Map<
+    string,
+    { bestEfforts: BestEffort[]; splits: Split[]; zones: ZoneSummary | null }
+  >();
   const ids = activities.map((activity) => activity.id);
 
-  for (let offset = 0; offset < ids.length; offset += 80) {
-    const chunk = ids.slice(offset, offset + 80);
-    const { data, error } = await supabase
-      .from("activity_streams")
-      .select("activity_id, best_efforts, splits_km, zones")
-      .in("activity_id", chunk);
-    if (error) {
-      throw new Error(`No se pudieron cargar los streams para progreso: ${error.message}`);
-    }
-    for (const row of (data ?? []) as unknown as Array<{
+  for (let offset = 0; offset < ids.length; offset += 200) {
+    const chunk = ids.slice(offset, offset + 200);
+    const rows = await query<{
       activity_id: string;
       best_efforts: BestEffort[] | null;
       splits_km: Split[] | null;
       zones: ZoneSummary | null;
-    }>) {
+    }>(
+      `select activity_id, best_efforts, splits_km, zones
+         from public.activity_streams
+        where user_id = $1 and activity_id = any($2::uuid[])`,
+      [viewer.userId, chunk],
+    );
+    for (const row of rows) {
       byId.set(row.activity_id, {
         bestEfforts: row.best_efforts ?? [],
         splits: row.splits_km ?? [],

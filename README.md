@@ -1,6 +1,8 @@
-# OverPulse · Running Analytics (FIT-first + Strava Sync)
+# OverPulse · Running Analytics (autoalojado, FIT-first + Strava opcional)
 
-Webapp de análisis de running estilo laboratorio de telemetría: importa tus archivos **`.fit` / `.fit.gz` / ZIP oficial de Strava** sin pasar los binarios por el servidor, calcula métricas propias (GAP Minetti, desnivel con histéresis, splits y best efforts interpolados, zonas, TRIMP/rTSS, CTL/ATL/TSB) y las explora sobre mapas MapLibre GL. La sincronización con **Strava API oficial es opcional**; sin API key la aplicación funciona al 100 % en modo FIT.
+Webapp de análisis de running estilo laboratorio de telemetría. Importa tus archivos **`.fit` / `.fit.gz` / ZIP oficial de Strava** con procesado local en el navegador y guarda todo en **tu propio servidor PostgreSQL + PostGIS**; los `.fit` originales se archivan en el disco del servidor. **No depende de Supabase ni de Vercel**: la autenticación es local (email + contraseña con scrypt y sesiones en PostgreSQL) y la app se despliega con Docker Compose en tu servidor (por ejemplo el de Madrid) y se publica dentro de tu tailnet con **Tailscale Serve**.
+
+La sincronización con la **API oficial de Strava es opcional**; sin credenciales de Strava la app funciona al 100 % en modo FIT.
 
 ---
 
@@ -9,23 +11,25 @@ Webapp de análisis de running estilo laboratorio de telemetría: importa tus ar
 | Área | Implementación |
 |------|----------------|
 | Framework | Next.js 16 (App Router, Turbopack), React 19, TypeScript strict, Tailwind CSS 4, componentes shadcn/ui (Radix), Lucide, Zod |
-| Backend | Supabase Auth + Postgres con **PostGIS**, RLS estricta por `user_id`, Storage privado `raw-fits`, RPC PostGIS |
+| Datos | **PostgreSQL + PostGIS** accedido con `pg` desde Route Handlers/Server Components (sin ORM ni PostgREST). Migraciones SQL propias en `db/migrations/` |
+| Auth | Local: email/contraseña con **scrypt** (sal aleatoria, comparación en tiempo constante), sesiones en tabla `sessions` (solo se guarda el SHA-256 del token) y cookie `op_session` httpOnly/SameSite=Lax (Secure automático bajo HTTPS) |
+| Archivos FIT | Directorio local del servidor (`FIT_STORAGE_DIR`, volumen Docker `/data/fits`), ruta `{user_id}/{activity_id}/{archivo}.fit`, descarga solo para el propietario |
 | Mapas | `maplibre-gl` (Carto Dark por defecto, configurable con `NEXT_PUBLIC_MAP_STYLE_URL`) |
 | Gráficas | `echarts` modular con sincronización bidireccional cursor mapa ↔ gráfica |
 | Ingesta | Web Worker con `@garmin/fitsdk` (decoder oficial de Garmin) + `fflate` (`.zip`, `.gz`) + `crypto.subtle` SHA-256 |
-| Strava | OAuth 2.0 oficial, refresh automático de token, sync incremental `after=<epoch>`, lotes, lectura de `X-RateLimit-*`, backoff ante HTTP 429 |
-| Tests | Vitest (motor matemático, parser FIT/CSV/ZIP, deduplicación, guardado, normalización Strava y rate limits) |
-| Despliegue | Vercel (Route Handlers en Node.js; los binarios FIT nunca tocan funciones serverless) |
+| Strava | OAuth 2.0 oficial, refresh automático de token, sync incremental `after=<epoch>`, lotes, lectura de `X-RateLimit-*`, backoff ante HTTP 429; tokens en la tabla `strava_connections` accesible solo desde el servidor |
+| Despliegue | Dockerfile multi-etapa + `docker-compose.yml` (PostGIS + app) + `tailscale serve` para HTTPS dentro del tailnet |
+| Tests | Vitest (`npm test`); cobertura del motor matemático con `npm run test:coverage` |
 
 ### Vistas
 
 - **`/` Panel**: KPIs por periodo (`7d`, `4s`, `12s`, `YTD`, `Todo`, rango personalizado), volumen semanal/mensual con desnivel, curva de forma CTL/ATL/TSB, calendario de constancia de 26 semanas y tabla filtrable de actividades.
-- **`/import`**: dropzone múltiple (`.fit`, `.fit.gz`, `.zip`), procesado local en Web Worker, barra de progreso, vista previa con contadores **nuevas / duplicadas / con error**, confirmación con subida a Storage y módulo de conexión Strava.
-- **`/heatmap`**: mapa a pantalla completa con modos **Trazados** (líneas neón de baja opacidad que brillan al superponerse) y **Densidad** (heatmap WebGL), tres paletas, opacidad/radio/intensidad, filtros de fecha, deporte, distancia y desnivel, “solo zona visible”, caché cliente y exportación **PNG** del canvas.
-- **`/activities/[id]`**: mapa coloreado por **Pendiente %** (por defecto, 6 rangos con paleta divergente y leyenda), Ritmo, GAP, FC, Cadencia, Elevación o Potencia; perfil ECharts sincronizado (elevación, ritmo/GAP, FC, cadencia); tabla de splits con mini-barras; best efforts; zonas FC/ritmo/GAP; distribución por pendiente; edición de nombre/notas; descarga del `.fit` original; recálculo con los ajustes actuales.
-- **`/analytics`**: récords personales de best efforts (400 m → maratón), progresión de mejores marcas, evolución de eficiencia velocidad-FC (EF), resumen mensual/anual y calendario de 52 semanas.
-- **`/settings`**: FC máxima/reposo, ritmo umbral, zonas de FC editables (o restablecer por Karvonen), unidad km/mi, velocidad mínima de movimiento, ventana de suavizado, histéresis de D+, ventana de pendiente; previsualización de zonas y recálculo masivo por lotes.
-- **`/login`**: acceso con Supabase Auth (email/contraseña). En modo demo muestra los pasos de configuración.
+- **`/import`**: dropzone múltiple (`.fit`, `.fit.gz`, `.zip`), procesado local en Web Worker, barra de progreso, vista previa con contadores **nuevas / duplicadas / con error**, confirmación que sube el binario y el payload al servidor y tarjeta de conexión Strava.
+- **`/heatmap`**: mapa a pantalla completa con modos **Trazados** (líneas neón que brillan al superponerse) y **Densidad** (heatmap WebGL), paletas, opacidad/radio/intensidad, filtros de fecha, deporte, distancia y desnivel, «solo zona visible», caché cliente y exportación PNG.
+- **`/activities/[id]`**: mapa coloreado por Pendiente % (por defecto), Ritmo, GAP, FC, Cadencia, Elevación o Potencia; perfil ECharts sincronizado; splits; best efforts; zonas; distribución por pendiente; edición de nombre/notas; descarga del `.fit` original; recálculo.
+- **`/analytics`**: récords personales (400 m → maratón), progresión de mejores marcas, eficiencia velocidad-FC (EF), resumen mensual/anual y calendario de 52 semanas.
+- **`/settings`**: FC máxima/reposo, ritmo umbral, zonas de FC editables (o restablecer por Karvonen), unidad km/mi, velocidad mínima, ventana de suavizado, histéresis de D+, ventana de pendiente; previsualización de zonas y recálculo masivo por lotes.
+- **`/login`**: acceso local (entrar / crear cuenta). En modo demo muestra los pasos de configuración.
 
 ---
 
@@ -33,315 +37,298 @@ Webapp de análisis de running estilo laboratorio de telemetría: importa tus ar
 
 | Modo | Cuándo | Comportamiento |
 |------|--------|----------------|
-| **Demo** | No hay `NEXT_PUBLIC_SUPABASE_URL` / `NEXT_PUBLIC_SUPABASE_ANON_KEY` | La app arranca sin errores con un historial sintético determinista (≈170 actividades de running/trail del año anterior y el actual, con carreras, series, tempo, tiradas largas y un maratón) generado por el propio motor. La importación FIT/ZIP funciona de verdad en el Web Worker y muestra la vista previa, pero **no persiste**. Los cambios de nombre/notas/ajustes son locales a la sesión. El heatmap usa el dataset demo. |
-| **Supabase** | Variables públicas de Supabase presentes | Auth real, persistencia, Storage, RLS, RPC y recálculo. La sincronización Strava se habilita si además hay `SUPABASE_SERVICE_ROLE_KEY` y credenciales de Strava. |
+| **Demo** | No hay `DATABASE_URL` utilizable (vacía, ausente o con placeholder `changeme`) | La app arranca sin errores con un historial sintético determinista generado por el motor. La importación FIT/ZIP funciona en el Web Worker y muestra la vista previa, pero **no persiste**. El heatmap usa el dataset demo. |
+| **Autoalojado** | `DATABASE_URL` válida apuntando a PostgreSQL/PostGIS migrado | Auth local, persistencia de actividades/streams/ajustes/tokens Strava y `.fit` en disco. |
 
-> En modo demo el badge “MODO DEMO” de la barra lateral y los avisos de cada vista indican claramente que los datos son sintéticos.
+> En modo demo el badge «MODO DEMO» de la barra lateral y los avisos de cada vista indican que los datos son sintéticos.
 
 ---
 
-## 3. Inicio rápido
+## 3. Despliegue en el servidor de Madrid con Tailscale
 
-Requisitos: **Node.js ≥ 20.9** (recomendado 22/24) y npm.
+Requisitos en el servidor: Docker + Docker Compose v2, Tailscale instalado y dentro de tu tailnet (`sudo tailscale up`), y el repositorio clonado (por SSH local o por `git clone`).
+
+### 3.1. Preparar variables
 
 ```bash
-npm install
-cp .env.example .env.local   # rellena Supabase (opcional) y Strava (opcional)
-npm run dev                  # http://localhost:3000
+cp .env.example .env
+# Edita .env:
+#   POSTGRES_PASSWORD=<contraseña larga, solo letras/números>
+#   NEXT_PUBLIC_APP_URL=https://<maquina>.<tu-tailnet>.ts.net   (ver paso 3.3)
 ```
 
-`predev` / `prebuild` ejecutan `scripts/copy-maplibre-worker.mjs`, que copia el worker de MapLibre a `public/maplibre/maplibre-gl-worker.mjs` (necesario porque Turbopack no puede resolver el `new URL("./maplibre-gl-worker.mjs", import.meta.url)` interno de MapLibre GL v6).
+`docker compose` lee `.env`; la URL de conexión a la base de datos se construye automáticamente dentro de la red de Docker (`postgres://overpulse:<password>@db:5432/overpulse`). El puerto de PostgreSQL **no se publica** fuera de Docker.
 
-Sin ninguna variable de entorno la app arranca en **modo demo** y puedes probar todo el flujo con el botón **«Probar con demo-run.fit»** (archivo de ejemplo de 5 km con GPS, FC, cadencia y potencia).
+### 3.2. Arrancar los contenedores
 
----
+```bash
+docker compose up -d --build
+docker compose logs -f app
+```
 
-## 4. Variables de entorno
+- El contenedor `app` ejecuta `node scripts/migrate.mjs` al arrancar (idempotente; aplica `db/migrations/001_schema.sql` y `002_functions.sql` y registra lo aplicado en `public.schema_migrations`).
+- La app queda escuchando **solo en `127.0.0.1:3000`** del servidor; PostgreSQL solo responde en la red interna de Compose.
+- Volúmenes persistentes: `pgdata` (base de datos) y `fitdata` (`.fit` originales).
 
-Copia `.env.example` a `.env.local`. **Nunca** prefijes con `NEXT_PUBLIC_` secretos.
+### 3.3. Publicar en el tailnet con Tailscale Serve (HTTPS)
 
-| Variable | Ámbito | Obligatoria | Descripción |
-|----------|--------|-------------|-------------|
-| `NEXT_PUBLIC_SUPABASE_URL` | Público | No (demo) | URL del proyecto Supabase (`https://<ref>.supabase.co`) |
-| `NEXT_PUBLIC_SUPABASE_ANON_KEY` | Público | No (demo) | Anon key; los accesos quedan limitados por RLS |
-| `SUPABASE_SERVICE_ROLE_KEY` | **Solo servidor** | Sí para Strava y recálculo de tokens | Salta RLS. Se usa únicamente en Route Handlers para `strava_connections` y limpieza. **Nunca** debe llegar al cliente. |
-| `STRAVA_CLIENT_ID` | Solo servidor | No | Client ID de tu app de Strava |
-| `STRAVA_CLIENT_SECRET` | Solo servidor | No | Client Secret de Strava |
-| `STRAVA_REDIRECT_URI` | Solo servidor | No | Opcional. Por defecto `${NEXT_PUBLIC_APP_URL}/api/strava/callback` |
-| `NEXT_PUBLIC_APP_URL` | Público | Recomendada | URL base para el callback OAuth y metadatos (`http://localhost:3000` en local) |
-| `NEXT_PUBLIC_MAP_STYLE_URL` | Público | No | URL de un `style.json` de MapLibre. Por defecto Carto Dark (`https://basemaps.cartocdn.com/gl/dark-matter-gl-style/style.json`) |
+```bash
+sudo tailscale serve --bg 3000
+tailscale serve status
+```
 
-Seguridad de secretos:
+Tailscale Serve expone `https://<maquina>.<tu-tailnet>.ts.net` (certificado TLS de Tailscale) y lo proxya a `http://127.0.0.1:3000`. Solo dispositivos de tu tailnet pueden acceder; no se abre ningún puerto a Internet.
 
-- `STRAVA_CLIENT_SECRET`, `SUPABASE_SERVICE_ROLE_KEY` y los tokens OAuth solo se leen en módulos `server-only` / Route Handlers.
-- La tabla `strava_connections` tiene RLS activo **sin políticas** y privilegios revocados para `anon` y `authenticated`; solo `service_role` puede leerla.
-- Las respuestas de la API de estado (`/api/strava/status`) y los props de las vistas nunca incluyen tokens.
-- El cliente de navegador solo usa la anon key pública.
+1. Copia la URL que imprime `tailscale serve status` en `NEXT_PUBLIC_APP_URL` dentro de `.env`.
+2. Reinicia la app para aplicar la variable: `docker compose up -d app`.
+3. Entra desde tu portátil/móvil conectado a Tailscale y crea tu cuenta en `/login`.
 
----
+> Alternativa sin `tailscale serve`: cambia `ports` en `docker-compose.yml` a `"3000:3000"` (o `"<ip-tailscale>:3000:3000"`) y accede por `http://<ip-tailscale>:3000`. Para Strava OAuth se recomienda la opción HTTPS con Serve porque Strava espera un dominio de callback.
 
-## 5. Configurar Supabase (PostGIS + RLS + Storage)
+### 3.4. Actualizar la app
 
-1. Crea un proyecto en [Supabase](https://supabase.com).
-2. Aplica las migraciones de `supabase/migrations/` **en orden** (con `supabase db push` tras enlazar el proyecto, o pegando cada archivo en el SQL Editor):
+```bash
+git pull
+docker compose up -d --build
+```
 
-   | Migración | Contenido |
-   |-----------|-----------|
-   | `20261224000100_schema.sql` | Extensiones `postgis` y `pgcrypto`, tablas `activities`, `activity_streams`, `user_settings`, `strava_connections`, triggers `updated_at`, `handle_new_user`, índices únicos/GIST/B-tree |
-   | `20261224000200_rls.sql` | RLS en todas las tablas, políticas “solo propietario” y revocación total sobre `strava_connections` |
-   | `20261224000300_rpc.sql` | RPC `set_activity_geometry` (guarda `geom_full`, `geom_simplified` con `ST_SimplifyPreserveTopology` a ~0.0001º ≈ 11 m y `bbox`) y `get_heatmap_geojson` (FeatureCollection filtrada por bbox + filtros + `ST_Intersects`) |
-   | `20261224000400_storage.sql` | Bucket privado `raw-fits` (límite 50 MB/objeto) y políticas de Storage por carpeta `{user_id}/...` |
+Las migraciones nuevas se aplican solas al arrancar el contenedor.
 
-3. **Auth → Providers → Email**: activa Email/Password. En **URL Configuration**:
-   - Site URL: `http://localhost:3000` (o tu dominio).
-   - Redirect URLs: `http://localhost:3000/auth/callback` y `https://<tu-dominio>/auth/callback`.
-   - Si desactivas “Confirm email”, el registro inicia sesión al momento; si lo dejas activo, el enlace del correo pasa por `/auth/callback` (intercambio PKCE) y luego inicia sesión.
-4. Rellena `.env.local` con URL, anon key y service role key, reinicia `npm run dev` y entra en `/login` para crear tu cuenta.
+### 3.5. Copias de seguridad
 
-### Modelo de datos
+```bash
+# Base de datos
+docker compose exec -T db pg_dump -U overpulse overpulse > backup-$(date +%F).sql
+# Archivos .fit originales (volumen fitdata)
+docker run --rm -v overpulse_fitdata:/data -v "$PWD":/backup alpine \
+  tar czf /backup/fits-$(date +%F).tar.gz -C /data .
+```
 
-- **`activities`**: actividad canónica (fuente `fit` o `strava_api`), resumen de métricas, `bbox`, `storage_path`, `metadata`, `geom_full`, `geom_simplified`.
-  - Índice único `(user_id, file_hash)` para FIT (parcial, `file_hash IS NOT NULL`).
-  - Índice único `(user_id, source, external_id)` para IDs externos.
-  - Índice único `(user_id, started_at, distance_rounded)` (`distance_rounded` es columna generada `round(distance_m)`).
-  - Índices B-tree `(user_id, started_at DESC)` y GIST sobre `geom_simplified`/`geom_full`.
-- **`activity_streams`**: `points_json` con **arrays columnares compactos** (`t, lat, lon, dist, alt, alt_smooth, vel, grade, gap_pace, hr, cad, pwr`), `splits_km`, `best_efforts`, `zones`, `grade_distribution`.
-- **`user_settings`**: preferencias por usuario; se crean por trigger al registrarse.
-- **`strava_connections`**: tokens OAuth (privada, solo service role).
-- **Storage `raw-fits`**: `.fit` originales en `{user_id}/{activity_id}/{filename}`, privados y con RLS por carpeta.
+Restaurar: `psql` con el dump sobre la base `overpulse` (contenedor `db`) y descomprimir el tar en el volumen `fitdata`.
 
-### Deduplicación
+### 3.6. Strava OAuth con dominio Tailscale
 
-1. **SHA-256 del `.fit` descomprimido** (`file_hash`): el mismo archivo subido como `.fit`, `.fit.gz` o dentro de un ZIP se detecta.
-2. **ID de Strava** (`external_id`): único por usuario/fuente. Los `.fit` dentro del ZIP de Strava que casan con `activities.csv` reciben el ID de Strava, de modo que una sincronización posterior por API los reconoce y no los duplica.
-3. **Firma inicio + distancia redondeada** (`started_at` + `distance_rounded`): cubre reexportaciones o actividades Strava con distinto hash.
-4. Dentro del mismo lote se deduplica por hash → external ID → firma (los duplicados se muestran como “Repetida en este lote”).
+1. En [strava.com/settings/api](https://www.strava.com/settings/api) crea una app.
+2. **Authorization Callback Domain**: `<maquina>.<tu-tailnet>.ts.net` (sin `https://`).
+3. En `.env`:
 
----
-
-## 6. Strava API oficial (opcional)
-
-No se usa scraping ni cookies de sesión de Strava. Solo hay dos caminos:
-
-### 6.1 Sin API key: exportación oficial `.zip`
-
-1. En Strava web: **Settings → My Account → Download or Delete Your Account → Request your archive**.
-2. Recibirás un ZIP por correo. Puedes soltarlo **tal cual** en `/import`.
-3. La app lee del ZIP los `.fit` / `.fit.gz` (incluidos subdirectorios `activities/`) y, si existe, `activities.csv` para recuperar **nombre**, **tipo de deporte**, **ID de Strava** y conciliar con futuras syncs.
-
-### 6.2 Con API key propia (gratuita)
-
-1. Crea una app en [strava.com/settings/api](https://www.strava.com/settings/api).
-   - **Authorization Callback Domain**: `localhost` en local o tu dominio sin `https://`.
-   - **Website**: tu URL de la app.
-2. Añade a `.env.local` (y a Vercel):
    ```dotenv
    STRAVA_CLIENT_ID=...
    STRAVA_CLIENT_SECRET=...
-   NEXT_PUBLIC_APP_URL=http://localhost:3000
+   NEXT_PUBLIC_APP_URL=https://<maquina>.<tu-tailnet>.ts.net
    # Opcional; por defecto ${NEXT_PUBLIC_APP_URL}/api/strava/callback
-   STRAVA_REDIRECT_URI=http://localhost:3000/api/strava/callback
-   SUPABASE_SERVICE_ROLE_KEY=...
+   STRAVA_REDIRECT_URI=https://<maquina>.<tu-tailnet>.ts.net/api/strava/callback
    ```
-3. En `/import`, tarjeta **Strava → Conectar con Strava** (redirige a `/api/strava/auth`).
-4. Strava devuelve a `/api/strava/callback`; se valida `state` contra una cookie `httpOnly` (`SameSite=Lax`), se canjea el `code` por tokens y se guardan en `strava_connections`. La UI vuelve a `/import?strava=connected`.
-5. Pulsa **Sincronizar ahora**.
 
-#### Flujo OAuth y tokens
-
-| Endpoint | Función |
-|----------|---------|
-| `GET /api/strava/auth` | Genera `state` aleatorio, cookie `strava_oauth_state` (10 min, httpOnly, path `/api/strava`) y redirige a Strava con `scope=read,activity:read_all` |
-| `GET /api/strava/callback` | Valida `state`, canjea `code`, guarda/actualiza tokens con service role y redirige a `/import?strava=...` con códigos (`connected`, `denied`, `state_error`, `token_error`, …) |
-| `GET /api/strava/status` | Estado de conexión sin tokens (atleta, última sync, caducidad, scope, nº actividades Strava) |
-| `POST /api/strava/sync` | Sincronización por lotes (ver abajo) |
-| `POST /api/strava/disconnect` | Borra los tokens; las actividades ya sincronizadas se conservan |
-
-- **Refresh automático**: antes de cada sync, si `expires_at` está a menos de 2 minutos (o caducado), se renueva con el `refresh_token`; si Strava rota el `refresh_token`, se persiste el nuevo. Todo ocurre en servidor.
-- **Rate limits**: cada llamada lee `X-RateLimit-Limit` / `X-RateLimit-Usage`. El servidor reintenta hasta 2 veces con backoff exponencial si el `Retry-After` es corto; si el límite persiste devuelve `429` con `retryAfterSeconds`. El cliente espera con backoff exponencial (hasta 3 reintentos; si el `Retry-After` supera 120 s se detiene y avisa del tiempo de espera) y muestra el último uso leído.
-- **Lotes idempotentes**: el cliente envía `{ mode, page, offset, batchSize: 4 }`. Cada `POST /api/strava/sync` lista una página de 50 actividades y procesa como máximo 4; devuelve `hasMoreOnPage`, `hasNextPage`, `nextOffset`, `done` y contadores. El cliente itera páginas/offsets. Si se corta a mitad, repetir es seguro: lo ya guardado se omite por `external_id`.
-- **Incremental**: con `last_synced_at` usa `after = floor(last_synced_at/1000) − 86400` (1 día de solapamiento para captar ediciones tardías). La primera sincronización va sin `after`. `last_synced_at` solo se actualiza al completar sin fallos.
-- **Re-sincronizar rango**: usa `after` y `before` explícitos (epoch en segundos) y actualiza las actividades `strava_api` existentes (detalle + streams + geometría + métricas).
-- **Cada actividad nueva** consume 2 llamadas: `GET /athletes/activities/{id}` y `GET /activities/{id}/streams?key_by_type=true`. Los streams se normalizan al mismo esquema canónico que el FIT y pasan por el motor de métricas.
-- **Límites prácticos**: Strava suele permitir del orden de 100 llamadas cada 15 min y 1.000 al día por app (los valores reales llegan en las cabeceras). Una carga inicial grande puede requerir reintentar más tarde; la UI lo explica.
-- **Actividades sin streams o manuales**: se omiten (`skipped`) y no bloquean el lote. Se pueden importar después como `.fit`.
-- **Duplicados con FIT**: si una actividad de Strava coincide en inicio + distancia redondeada con una actividad FIT, se enlaza el `external_id` en la fila FIT en lugar de duplicarla.
+4. `docker compose up -d app` y en `/import` pulsa **Conectar con Strava**.
 
 ---
 
-## 7. Motor matemático (`src/lib/analytics/`)
+## 4. Desarrollo local sin Docker
 
-Funciones puras y testeadas (sin React ni Supabase):
+Requisitos: Node.js ≥ 22 (recomendado 24), PostgreSQL 15+ con la extensión **PostGIS** instalada (`apt install postgresql postgis` o similar).
 
-| Módulo | Contenido |
-|--------|-----------|
-| `geo.ts` | Haversine (R = 6 371 008,8 m), distancia GPS acumulada ignorando saltos > 12 m/s, bbox, GeoJSON LineString |
-| `smoothing.ts` | Ordenación/relativización de timestamps, distancia de dispositivo con relleno GPS, velocidad suavizada (media móvil centrada en tiempo), pesos trapezoidales, media móvil centrada de elevación, **D+/D− con histéresis** |
-| `grade.ts` | Pendiente sobre **ventana móvil de distancia** (`grade_window_m`, por defecto 30 m) interpolando la elevación a `dist − ventana`; clamp ±45 % para GAP y ±30 % para visualización; **Minetti** `Cr(i) = 155,4 i⁵ − 30,4 i⁴ − 43,3 i³ + 46,3 i² + 19,5 i + 3,6`, GAP = ritmo real × `Cr(i)/3,6` |
-| `splits.ts` | Splits de 1 km o 1 mi integrando por distancia exacta: tiempo total/movimiento (con paradas contabilizadas en elapsed), GAP, D+/D−, FC media/máx, cadencia, potencia; último tramo parcial si ≥ 10 m |
-| `best-efforts.ts` | Ventana deslizante para 400 m, 1 km, 1 mi, 5 km, 10 km, media y maratón, interpolando **ambos bordes** de la ventana (mínimo exacto de la curva pieza-lineal) |
-| `zones.ts` | 5 zonas de FC (Karvonen editable o personalizada), 5 zonas de ritmo real y GAP derivadas del umbral (129/114/106/100 %), distribución de tiempo por 6 rangos de pendiente con la paleta divergente |
-| `load.ts` | **TRIMP** exponencial `min · HRr · 0,64 · e^(1,92·HRr)`; **rTSS** = horas · IF² · 100 con IF = velocidad GAP / velocidad umbral; **aerobic decoupling (Pa:Hr)** en la parte estable; **CTL** (EWMA 42 d), **ATL** (EWMA 7 d), **TSB = CTL − ATL** |
-| `metrics.ts` | Orquestador `computeActivityMetrics(rawPoints, settings)` → streams compactos, resumen, splits, best efforts, zonas y distribución; `recomputeFromColumns` para recalcular desde `points_json` |
+```bash
+npm install
+cp .env.example .env.local
+# Edita DATABASE_URL con tu PostgreSQL local y pon un valor real (sin "changeme")
+npm run db:migrate      # aplica db/migrations/*.sql en orden (idempotente)
+npm run dev             # http://localhost:3000
+```
 
-Decisiones relevantes:
+Sin `DATABASE_URL` (o con el placeholder `changeme`) `npm run dev` arranca en modo demo.
 
-- La pendiente nunca se calcula punto a punto a 1 Hz: siempre sobre la ventana de distancia configurada.
-- Los streams se guardan como arrays columnares (no array de objetos) para reducir almacenamiento y egress.
-- Las paradas (velocidad < `min_moving_speed_ms`) no cuentan como tiempo en movimiento ni alimentan ritmo/GAP, pero sí suman en el tiempo total del split donde ocurren.
-- `units = mi` afecta a los splits (1 milla) y a la presentación; el ritmo umbral se guarda siempre en s/km.
+`predev`/`prebuild` ejecutan `scripts/copy-maplibre-worker.mjs`, que copia el worker de MapLibre a `public/maplibre/maplibre-gl-worker.mjs` (Turbopack no resuelve el `new URL(...)` interno de MapLibre GL v6). Puedes probar la ingesta en demo con el botón **«Probar con demo-run.fit»** (5 km con GPS, FC, cadencia y potencia).
 
 ---
 
-## 8. Arquitectura del proyecto
+## 5. Variables de entorno
+
+Copia `.env.example` a `.env.local` (local) o `.env` (Docker). **Nunca** pongas secretos con prefijo `NEXT_PUBLIC_`.
+
+| Variable | Ámbito | Obligatoria | Descripción |
+|----------|--------|-------------|-------------|
+| `DATABASE_URL` | Servidor | No (demo) | Cadena `postgres://usuario:password@host:5432/overpulse`. En Docker Compose se genera desde `POSTGRES_PASSWORD` |
+| `POSTGRES_PASSWORD` | Docker Compose | Sí con Compose | Contraseña del contenedor PostGIS. Solo letras/números para no romper la URL |
+| `FIT_STORAGE_DIR` | Servidor | No | Carpeta de `.fit` originales. Por defecto `./data/fits`; en Docker `/data/fits` |
+| `NEXT_PUBLIC_APP_URL` | Público | Recomendada | URL pública para callbacks (Tailscale Serve, dominio propio o `http://localhost:3000`) |
+| `NEXT_PUBLIC_MAP_STYLE_URL` | Público (build) | No | Estilo MapLibre. Por defecto Carto Dark Matter. Se incrusta en el bundle cliente al construir: si lo cambias en Docker, reconstruye con `docker compose up -d --build` |
+| `STRAVA_CLIENT_ID` | Servidor | No | Client ID de tu app de Strava |
+| `STRAVA_CLIENT_SECRET` | Servidor | No | Client Secret de Strava |
+| `STRAVA_REDIRECT_URI` | Servidor | No | Por defecto `${NEXT_PUBLIC_APP_URL}/api/strava/callback` |
+
+---
+
+## 6. Base de datos y modelo de datos
+
+Las migraciones viven en `db/migrations/` y se aplican con `npm run db:migrate` o al arrancar el contenedor:
+
+| Migración | Contenido |
+|-----------|-----------|
+| `001_schema.sql` | Extensiones `postgis` y `pgcrypto`; tablas `users`, `sessions`, `activities`, `activity_streams`, `user_settings`, `strava_connections`; triggers `updated_at` y `handle_new_user` (crea ajustes por defecto); índices únicos y GIST |
+| `002_functions.sql` | `set_activity_geometry(p_user_id, p_activity_id, p_geojson, p_tolerance)` (guarda `geom_full`, simplifica `geom_simplified` ~11 m y calcula `bbox`) y `get_heatmap_geojson(p_user_id, bbox, filtros, limit)` (PostGIS + filtros acotados al usuario) |
+
+### Deduplicación
+
+1. **SHA-256 del `.fit` descomprimido** (`file_hash`): el servidor recalcula el hash del archivo recibido y lo compara con el payload; índice único `(user_id, file_hash)`.
+2. **ID de Strava** (`external_id`): único por `(user_id, source, external_id)`. Los `.fit` del ZIP de Strava que casan con `activities.csv` reciben el ID de Strava para no duplicarse al sincronizar por API.
+3. **Inicio + distancia redondeada** (`(user_id, started_at, distance_rounded)`): cubre reexportaciones.
+4. Dentro del mismo lote se deduplica en el cliente por hash → external ID → firma.
+
+### Aislamiento por usuario
+
+No hay RLS ni PostgREST: la app se conecta a PostgreSQL con un único rol de confianza desde el servidor. **Todas** las consultas y mutaciones (`activities`, `activity_streams`, `user_settings`, `strava_connections`, lectura/escritura de `.fit`) filtran por el `user_id` de la sesión validada en el servidor; el `user_id` nunca se acepta del cliente. Por eso la base de datos debe permanecer en la red privada de Docker/Tailscale y no exponerse a Internet.
+
+---
+
+## 7. Arquitectura del proyecto
 
 ```text
+db/migrations/                # 001_schema.sql, 002_functions.sql
+scripts/
+  migrate.mjs                 # runner SQL idempotente (npm run db:migrate)
+  copy-maplibre-worker.mjs    # predev / prebuild
+  generate-sample-fit.mjs     # npm run sample:fit
+  qa-*.mjs                    # QA de navegador (Playwright) en modo demo
+Dockerfile, docker-compose.yml, .dockerignore
 src/
+  proxy.ts                    # Next 16 proxy: redirige a /login si no hay cookie de sesión
   app/
     (app)/                    # Rutas protegidas con AppShell (layout dinámico)
       page.tsx                # Dashboard
       import/page.tsx         # Importación + Strava
       heatmap/page.tsx        # Mapa de calor
-      activities/[id]/        # Detalle + not-found
+      activities/[id]/        # Detalle
       analytics/page.tsx      # Récords y progreso
       settings/page.tsx       # Ajustes
     login/page.tsx            # Acceso / instrucciones modo demo
-    auth/callback/route.ts    # Callback PKCE de Supabase Auth
     api/
+      auth/login|register|logout/
+      import/existing|save/
       activities/[id]/        # PATCH, recalculate, fit
       settings/               # PUT, recalculate (lotes)
-      heatmap/route.ts        # RPC PostGIS / demo
+      heatmap/route.ts
       strava/                 # auth, callback, status, sync, disconnect
-    layout.tsx, globals.css
-  components/
-    ui/                       # Botones, cards, inputs, dialog, tabs, select, slider, etc.
-    layout/                   # AppShell, PageHeader
-    charts/                   # Wrapper ECharts, calendario de constancia
-    dashboard/                # Dashboard y gráficas de volumen/forma
-    activity/                 # Mapa, perfil sincronizado, splits, paneles, edición
-    heatmap/                  # Mapa de calor y panel de filtros
-    analytics/                # Progresión de best efforts y EF
-    settings/                 # Formulario de ajustes
-    import/                   # Workbench de importación y tarjeta Strava
+  components/                 # UI por dominio (activity, charts, dashboard, heatmap, import, settings, auth, layout, ui)
   lib/
-    analytics/                # Motor matemático + tests
-    fit/                      # Parser FIT, expansión ZIP/GZ, CSV Strava, Worker, dedup, guardado
-    strava/                   # API fetch/rate limit, tokens, normalize, sync, status
-    data/                     # Consultas server-only (activities, settings, heatmap, recalculate)
-    demo/data.ts              # Dataset demo determinista
-    supabase/                 # Clientes browser/server/admin
-    server/env.ts             # Secretos solo servidor
-    dashboard.ts, map-metrics.ts, heatmap.ts, format.ts, settings.ts, env.ts, api.ts, auth.ts
-  proxy.ts                    # Next.js 16 proxy (equivalente middleware): refresco de sesión y protección de páginas
-supabase/migrations/          # 4 migraciones SQL
-public/
-  samples/demo-run.fit        # FIT de ejemplo (5 km)
-  maplibre/maplibre-gl-worker.mjs  # Worker de MapLibre (sincronizado por script)
-scripts/
-  copy-maplibre-worker.mjs    # predev / prebuild
-  generate-sample-fit.mjs     # npm run sample:fit
+    analytics/                # Motor matemático puro + tests
+    fit/                      # Worker FIT/ZIP, normalización, dedup, esquema de payload
+    strava/                   # API, tokens, normalización, sync, estado
+    data/                     # Consultas SQL server-only (activities, settings, heatmap, recalc, import)
+    server/                   # auth (scrypt/sesiones), storage (disco), env
+    db.ts, env.ts, auth.ts, password.ts, storage-path.ts, api.ts, settings.ts, ...
 ```
 
-Detalles de implementación:
+Decisiones de implementación:
 
-- **Web Worker de ingesta** (`src/lib/fit/fit.worker.ts`): descomprime, parsea con `@garmin/fitsdk`, normaliza y ejecuta el motor sin bloquear el hilo principal. Los buffers se transfieren al worker; el binario no se envía a ninguna función serverless.
-- **MapLibre GL v6**: su worker se sirve desde `/maplibre/maplibre-gl-worker.mjs` y se configura con `maplibregl.setWorkerUrl(...)` antes de crear el mapa. El contenedor real va dentro de un wrapper posicionado porque el CSS sin capas de MapLibre pisa utilidades de Tailwind (`position: relative`).
-- **ECharts** se carga de forma dinámica solo en cliente (`Chart`).
-- **Proxy de Next 16** (`src/proxy.ts`): refresca la sesión de Supabase y redirige a `/login` las páginas protegidas cuando no hay usuario. Las rutas `/api/*` no se redirigen: cada handler responde `401/403` JSON.
-- **Página de detalle**: el mapa se tiñe por métrica; en pendiente se generan segmentos GeoJSON fusionados por bucket con `bucket` y `hoverIndex`. El hover de la gráfica mueve el marcador del mapa; el hover del mapa dispara `showTip` en ECharts.
-- **Heatmap**: `GET /api/heatmap` devuelve una `FeatureCollection` (RPC `get_heatmap_geojson` en Supabase real; filtro equivalente sobre el dataset demo). El cliente cachea hasta 48 respuestas por clave de consulta y aborta peticiones obsoletas.
-
----
-
-## 9. API
-
-| Método | Ruta | Descripción | Demo |
-|--------|------|-------------|------|
-| `GET` | `/api/heatmap?minLat&maxLat&minLon&maxLon&from&to&minDistKm&maxDistKm&minElevM&maxElevM&sport&limit` | Rutas simplificadas que intersectan el bbox y cumplen filtros (`limit` 1–2000, por defecto 1000) | Devuelve el equivalente sintético |
-| `PATCH` | `/api/activities/[id]` | Edita `name` y `metadata.notes`/`description` (Zod, solo propietario vía RLS) | `403` |
-| `POST` | `/api/activities/[id]/recalculate` | Recalcula una actividad desde `points_json` con los ajustes guardados | `403` |
-| `GET` | `/api/activities/[id]/fit` | Redirige a una URL firmada (60 s) de descarga del `.fit` original | `404` |
-| `PUT` | `/api/settings` | Valida (Zod) y hace upsert en `user_settings`; las zonas de ritmo se derivan en servidor | `403` |
-| `POST` | `/api/settings/recalculate` | Recalcula un lote de hasta 12 actividades (`offset`, `limit`); el cliente itera hasta `done: true` | `403` |
-| `GET` | `/api/strava/auth` | Inicia OAuth (redirige a Strava o a `/import?strava=…`/`/login`) | Redirige a `/login` |
-| `GET` | `/api/strava/callback` | Callback OAuth (state + intercambio de code) | Redirige con `server_not_configured`/estado |
-| `GET` | `/api/strava/status` | Estado seguro de conexión (sin tokens) | `200` con `configured:false` |
-| `POST` | `/api/strava/sync` | Lote de sincronización (`mode`, `page`, `offset`, `batchSize`, `after`, `before`, `resync`, `hadFailures`) | `403` |
-| `POST` | `/api/strava/disconnect` | Elimina la conexión y los tokens | `403` |
-| `GET` | `/auth/callback` | Callback PKCE de Supabase Auth (confirmación de email / enlace mágico) | — |
-
-Funciones SQL expuestas por PostgREST: `set_activity_geometry(uuid, jsonb, double precision)` y `get_heatmap_geojson(double precision ×4, timestamptz ×2, double precision ×4, text, integer)`; ambas `security invoker`, con `auth.uid()` y RLS.
+- **Ingesta**: el worker (`src/lib/fit/fit.worker.ts`) descomprime, parsea con el SDK de Garmin, normaliza y ejecuta el motor; al confirmar, el navegador envía `multipart/form-data` a `/api/import/save` con el `.fit` y el payload JSON. El servidor valida la forma con Zod, verifica SHA-256 y tamaño, escribe el `.fit` y persiste actividad + streams + geometría en una transacción (rollback y borrado del archivo ante error).
+- **Sesiones**: token aleatorio de 32 bytes en cookie `op_session`; en `sessions` solo se guarda su SHA-256 con caducidad de 30 días. `Secure` se activa cuando la petición llega por HTTPS (`x-forwarded-proto` o URL https), por lo que funciona tanto con `tailscale serve` como por HTTP en tailnet/local.
+- **MapLibre GL v6**: su worker se sirve desde `/maplibre/maplibre-gl-worker.mjs` (`maplibregl.setWorkerUrl(...)`); el contenedor del mapa va en un wrapper posicionado para evitar que el CSS sin capas de MapLibre pise utilidades de Tailwind.
+- **ECharts** se carga dinámicamente solo en cliente. En el detalle, el hover de la gráfica mueve el marcador del mapa y el del mapa dispara `showTip`.
+- **Heatmap**: `GET /api/heatmap` llama a `public.get_heatmap_geojson(...)` con el `user_id` de la sesión; el cliente cachea hasta 48 respuestas por clave de consulta y aborta peticiones obsoletas.
 
 ---
 
-## 10. Pruebas y scripts
+## 8. API
+
+| Método | Ruta | Descripción |
+|--------|------|-------------|
+| `POST` | `/api/auth/register` | Crea cuenta (email + contraseña ≥ 8, scrypt), crea sesión y cookie |
+| `POST` | `/api/auth/login` | Verifica credenciales (rate limit 10 fallos/15 min por IP+email), crea sesión |
+| `POST` | `/api/auth/logout` | Borra la sesión en BD y limpia la cookie |
+| `POST` | `/api/import/existing` | Devuelve actividades ligeras del usuario para deduplicar (hash, external ID, ventana de inicio) |
+| `POST` | `/api/import/save` | `multipart/form-data` (`fit` + `payload`): valida, guarda el `.fit` y persiste en transacción. `201` guardada, `409` duplicada |
+| `GET` | `/api/heatmap?minLat&maxLat&minLon&maxLon&from&to&minDistKm&maxDistKm&minElevM&maxElevM&sport&limit` | FeatureCollection de geometrías simplificadas del usuario |
+| `PATCH` | `/api/activities/[id]` | Edita `name` y `metadata.notes`/`description` (Zod, solo propietario) |
+| `POST` | `/api/activities/[id]/recalculate` | Recalcula la actividad desde `points_json` con los ajustes guardados |
+| `GET` | `/api/activities/[id]/fit` | Descarga el `.fit` original del disco (solo propietario) |
+| `PUT` | `/api/settings` | Valida (Zod) y hace upsert en `user_settings`; las zonas de ritmo se derivan en servidor |
+| `POST` | `/api/settings/recalculate` | Recalcula un lote de hasta 12 actividades (`offset`, `limit`); el cliente itera hasta `done: true` |
+| `GET` | `/api/strava/auth` | Inicia OAuth (redirige a Strava o a `/import?strava=…`) |
+| `GET` | `/api/strava/callback` | Callback OAuth (`state` + cookie, intercambio de `code`, guarda tokens) |
+| `GET` | `/api/strava/status` | Estado de conexión sin tokens |
+| `POST` | `/api/strava/sync` | Lote de sincronización (`mode`, `page`, `offset`, `batchSize`, `after`, `before`, `resync`, `hadFailures`) |
+| `POST` | `/api/strava/disconnect` | Elimina tokens y conexión (conserva actividades) |
+
+Todas las rutas `/api/*` responden JSON con `401/403/409/422/429/500/503` según el caso. Las mutaciones requieren sesión válida y base de datos configurada; en modo demo responden `403`.
+
+---
+
+## 9. Strava API oficial (opcional)
+
+No se usa scraping ni cookies de sesión de Strava. Sin API key puedes importar el ZIP oficial de exportación:
+
+1. En Strava web: **Settings → My Account → Download or Delete Your Account → Request your archive**.
+2. Suelta el ZIP tal cual en `/import`; la app lee `.fit`/`.fit.gz` (incluidos subdirectorios) y `activities.csv` para recuperar nombre, deporte e ID de Strava.
+
+Con API key propia:
+
+- **OAuth**: `state` aleatorio de 24 bytes ligado a cookie `httpOnly`/`SameSite=Lax` (10 min, path `/api/strava`), scopes `read,activity:read_all`.
+- **Tokens**: se guardan en `strava_connections` (solo servidor). Antes de cada sync, si caducan en < 2 min se renuevan con el `refresh_token` y se persiste la posible rotación.
+- **Rate limits**: cada llamada lee `X-RateLimit-Limit`/`X-RateLimit-Usage`. El servidor reintenta hasta 2 veces si el `Retry-After` es corto; si persiste devuelve `429` con `retryAfterSeconds`. El cliente espera con backoff exponencial (máx. 3 reintentos; si `Retry-After` > 120 s se detiene y avisa).
+- **Lotes idempotentes**: el cliente envía `{ mode, page, offset, batchSize: 4 }`. Cada petición lista una página de 50 y procesa hasta 4; devuelve `hasMoreOnPage`, `hasNextPage`, `nextOffset`, `done` y contadores. Repetir es seguro por `external_id`.
+- **Incremental**: `after = floor(last_synced_at/1000) − 86400` (1 día de solapamiento). `last_synced_at` solo se actualiza al completar sin fallos.
+- **Rango**: `after`/`before` explícitos en segundos; actualiza actividades `strava_api` existentes.
+- **Cada actividad nueva** consume 2 llamadas: detalle y streams (`key_by_type=true`). Los streams se normalizan al esquema canónico y pasan por el motor.
+- Las actividades manuales o sin streams se omiten (`skipped`); si una actividad Strava coincide en inicio + distancia con un FIT importado, se enlaza el `external_id` en la fila FIT en vez de duplicarla.
+
+---
+
+## 10. Motor matemático (`src/lib/analytics/`)
+
+Funciones puras y testeadas (sin React ni base de datos):
+
+- **`geo.ts`**: Haversine (R = 6 371 008,8 m), distancia GPS ignorando saltos > 12 m/s, bbox, GeoJSON.
+- **`smoothing.ts`**: ordenación de timestamps, distancia con relleno GPS, velocidad suavizada centrada en tiempo, elevación con media móvil centrada y **D+/D− con histéresis**.
+- **`grade.ts`**: pendiente en **ventana móvil de distancia** (`gradeWindowM`, 30 m por defecto), clamp ±45 % para GAP, **Minetti** `Cr(i) = 155,4 i⁵ − 30,4 i⁴ − 43,3 i³ + 46,3 i² + 19,5 i + 3,6`, `GAP = ritmo real × Cr(i)/3,6`.
+- **`splits.ts`**: splits de 1 km o 1 mi integrando por distancia exacta, paradas contabilizadas en tiempo total, GAP, D+/D−, FC, cadencia, potencia; tramo parcial final si ≥ 10 m.
+- **`best-efforts.ts`**: ventana deslizante para 400 m, 1 km, 1 mi, 5 km, 10 km, media y maratón con interpolación de ambos bordes.
+- **`zones.ts`**: 5 zonas de FC (Karvonen editable o personalizada), 5 de ritmo real y GAP (129/114/106/100 %), distribución de tiempo por 6 rangos de pendiente.
+- **`load.ts`**: **TRIMP** exponencial, **rTSS** = horas · IF² · 100, **aerobic decoupling (Pa:Hr)**, **CTL** (EWMA 42 d), **ATL** (EWMA 7 d), **TSB = CTL − ATL**.
+- **`metrics.ts`**: orquestador `computeActivityMetrics(rawPoints, settings)` y `recomputeFromColumns` para recalcular desde `points_json`.
+
+Los streams se guardan como arrays columnares compactos (`t, lat, lon, dist, alt, alt_smooth, vel, grade, gap_pace, hr, cad, pwr`) en JSONB.
+
+---
+
+## 11. Pruebas y QA
 
 ```bash
-npm run dev            # predev sincroniza worker MapLibre + next dev
-npm run build          # prebuild sincroniza worker + next build
-npm run start          # servidor de producción
-npm run typecheck      # tsc --noEmit
-npm run lint           # eslint .
-npm test               # vitest run (119 tests)
-npm run test:coverage  # cobertura del motor (v8)
-npm run sample:fit     # regenera public/samples/demo-run.fit con fit-file-parser
+npm run dev             # predev sincroniza worker MapLibre + next dev
+npm run build           # prebuild sincroniza worker + next build
+npm start               # servidor de producción
+npm run typecheck       # tsc --noEmit
+npm run lint            # eslint .
+npm test                # vitest run (122 tests)
+npm run test:coverage   # cobertura del motor (v8)
+npm run db:migrate      # aplica db/migrations/*.sql (requiere DATABASE_URL)
+npm run sample:fit      # regenera public/samples/demo-run.fit
 ```
 
-Cobertura de tests (Vitest, `src/**/*.test.ts`):
+Cubierto por Vitest: motor matemático completo (geo, suavizado, histéresis, pendiente, Minetti/GAP, splits, best efforts, zonas, TRIMP, rTSS, decoupling, CTL/ATL/TSB, orquestador, recálculo desde columnas), parser FIT/CSV/ZIP/GZ, deduplicación, dataset demo, esquema Zod del payload de guardado, normalización/rate limits/backoff de Strava, hash scrypt de contraseñas y guardas de rutas de almacenamiento.
 
-- **Motor**: geo/Haversine/saltos GPS, suavizado, histéresis, pendiente por ventana, Minetti/GAP, splits (incluidas paradas), best efforts con interpolación de bordes, zonas, TRIMP, rTSS, aerobic decoupling, CTL/ATL/TSB, orquestador y recálculo desde columnas.
-- **FIT/ingesta**: normalización de mensajes (timestamps, semicírculos, cadencia, timezone), parser CSV de Strava, expansión ZIP/GZ, decoder oficial de Garmin sobre FIT sintéticos y sobre `public/samples/demo-run.fit`, deduplicación, `saveParsedActivity` con Supabase simulado (upload → insert → streams → RPC y limpieza), hash SHA-256.
-- **Strava**: normalización de deporte y streams (objeto/array, cadencia zancadas vs pasos/min, nulos), parseo de `X-RateLimit-*` y `Retry-After`, backoff 429 en `stravaFetch`, errores HTTP en `stravaGetJson`.
-- **Dataset demo**: coherencia, determinismo, presencia de carreras/maratón y streams válidos.
+Los scripts `scripts/qa-*.mjs` son QA de navegador con Playwright contra `http://localhost:3000` (requieren Chromium de Playwright y el servidor de desarrollo arrancado; usan rutas locales de Windows). No se ejecutan en la suite automática.
 
-> Los tests no necesitan Supabase, red ni credenciales. La integración real con Supabase/Strava requiere configurar el entorno y no se ejecuta en la suite automática.
-
----
-
-## 11. Despliegue en Vercel
-
-1. Sube el repositorio a GitHub e impórtalo en Vercel (framework Next.js, build `npm run build`).
-2. Configura las variables de entorno del apartado 4 en **Project → Settings → Environment Variables** (Production/Preview). No pongas secretos con prefijo `NEXT_PUBLIC_`.
-3. En Supabase → Auth → URL Configuration añade `https://<tu-dominio>/auth/callback` y el Site URL de producción.
-4. En tu app de Strava, actualiza **Authorization Callback Domain** a tu dominio y define `NEXT_PUBLIC_APP_URL=https://<tu-dominio>` (y opcionalmente `STRAVA_REDIRECT_URI=https://<tu-dominio>/api/strava/callback`).
-5. El bucket `raw-fits` y las políticas de Storage se crean con las migraciones; no requiere configuración manual en el panel.
-6. `prebuild` copia el worker de MapLibre a `public/maplibre/`. La ruta del worker es absoluta (`/maplibre/...`); si despliegas bajo un `basePath`, ajusta `setWorkerUrl` en `activity-map-client.tsx` y `heatmap-map-client.tsx`.
-7. `next.config.ts` añade cabeceras `X-Content-Type-Options`, `Referrer-Policy`, `X-Frame-Options` y `Permissions-Policy`. No se fija CSP estricta porque MapLibre, ECharts y Next requieren estilos/workers dinámicos; si añades una, permite `worker-src 'self' blob:` y `connect-src` para tu proveedor de tiles.
-
-Los Route Handlers que hablan con Supabase/Strava usan runtime Node.js. `/api/strava/sync` declara `maxDuration = 60` porque procesa lotes de 4 actividades con 2 llamadas cada una.
+> La suite no necesita PostgreSQL ni red. La integración real con PostgreSQL/PostGIS y Strava no se ejecuta en tests unitarios: requiere el entorno Docker/`DATABASE_URL` y credenciales reales.
 
 ---
 
 ## 12. Seguridad
 
-- **Aislamiento por usuario**: RLS en `activities`, `activity_streams`, `user_settings` y `storage.objects`; todas las consultas de cliente y servidor usan la sesión del usuario. `service_role` solo se usa para tokens Strava y contadores de estado.
-- **Tokens Strava**: tabla privada sin políticas, privilegios revocados a `anon`/`authenticated`, acceso exclusivo desde Route Handlers; refresh en servidor; nunca se registran en logs ni se devuelven al cliente.
-- **OAuth CSRF**: `state` aleatorio de 24 bytes ligado a cookie `httpOnly`, `SameSite=Lax`, `Secure` en producción y path restringido a `/api/strava`.
-- **Validación**: Zod en PATCH de actividades, PUT de ajustes, lotes de recálculo, sincronización Strava y parámetros del heatmap (rangos, fechas, límites). Los ajustes de zonas se re-normalizan en servidor.
-- **Consultas**: Supabase query builder/PostgREST (sin SQL concatenado); RPC con parámetros.
-- **Secretos**: `server-only` en `src/lib/server/env.ts`, `src/lib/supabase/admin.ts`, `src/lib/strava/tokens.ts`, `src/lib/data/*`.
-- **Errores**: los handlers devuelven mensajes genéricos en fallos internos; los detalles de Strava se traducen a códigos de estado seguros.
-- **Archivos**: extensión y tamaño validados en cliente/servidor (bucket 50 MB); el parser FIT tolera CRC inválido pero avisa; nombres saneados antes de Storage; ZIP/GZ procesados solo en el navegador.
-- **Cabeceras**: `X-Content-Type-Options`, `Referrer-Policy`, `X-Frame-Options`, `Permissions-Policy`.
-
-Checklist antes de desplegar: no hay secretos en el código (solo `.env.example` con marcadores), RLS activo en Supabase, bucket privado, redirect URIs exactas, `SUPABASE_SERVICE_ROLE_KEY` solo en servidor.
-
----
-
-## 13. Limitaciones y notas
-
-- **Modo demo**: los datos son sintéticos y las rutas son bucles aproximados por Madrid (El Retiro, Madrid Río, Casa de Campo, Parque del Oeste, Dehesa de la Villa, Valdebebas). Las fechas son relativas al día actual; el historial cubre el año anterior y el actual. No persiste nada (ni ediciones ni ajustes).
-- **Strava en vivo**: no se incluyen credenciales; la suite no llama a la API real. Las actividades manuales o sin streams se omiten. La carga inicial completa puede toparse con el límite de peticiones de Strava; la UI muestra el tiempo de espera y permite reintentar o usar rango.
-- **Recálculo**: recalcula `splits`, `best_efforts`, `zones`, `grade_distribution` y el resumen desde `points_json` (altitud cruda y distancia). No modifica el `.fit` original. Las actividades Strava sin streams no existen en la BD (se omiten), por lo que no hay caso “sin streams” en recálculo.
-- **Unidades**: el umbral se guarda siempre en s/km; cambiar `units` a millas afecta splits y visualización, no la fórmula del umbral.
-- **Mapa base**: requiere red para tiles/estilo (Carto Dark por defecto). Si el estilo falla, el detalle muestra un aviso y el resto de la vista sigue operativa.
-- **`public/maplibre/maplibre-gl-worker.mjs`** es un artefacto generado desde `node_modules/maplibre-gl`; si actualizas MapLibre, vuelve a ejecutar `node scripts/copy-maplibre-worker.mjs` (lo hacen `predev`/`prebuild`).
-- **`AGENTS.md`** es un archivo que genera el CLI de Next.js 16 para sus recordatorios de agentes; no es necesario para ejecutar la app.
-- No incluye PWA/offline ni edición de rutas o borrado de actividades desde la UI (sí edición de nombre/notas).
+- **Contraseñas**: scrypt (N=16384, r=8, p=1, clave de 64 bytes, sal aleatoria de 16 bytes), normalización NFKC, comparación con `timingSafeEqual`.
+- **Sesiones**: token aleatorio de 256 bits en cookie `httpOnly`, `SameSite=Lax`, `Secure` bajo HTTPS, `path=/`; en BD solo SHA-256; caducidad 30 días; limpieza de caducadas.
+- **CSRF**: las cookies `SameSite=Lax` no se envían en POST/PUT/PATCH cross-site; no hay endpoints mutantes por GET.
+- **Rate limit** de login: 10 fallos/15 min por IP+email (memoria del proceso; suficiente con un único contenedor).
+- **Validación**: Zod en auth, payload de importación, edición de actividades, ajustes, lotes de recálculo, sincronización Strava y parámetros del heatmap.
+- **SQL**: todas las consultas usan parámetros (`$1`, `$2`, …) con `pg`; nunca se concatena entrada del usuario. Los nombres de columna dinámicos del recálculo salen de una lista fija validada.
+- **Archivos**: nombre saneado, ruta relativa validada contra path traversal (`resolveUnderBase`), escritura con `flag: "wx"`, límite 50 MB, verificación SHA-256 y tamaño; descarga solo con sesión del propietario; cabecera `X-Content-Type-Options: nosniff`.
+- **Secretos**: `server-only` en `db.ts`, `server/*`, `data/*`, `strava/tokens.ts`; `STRAVA_CLIENT_SECRET`, `DATABASE_URL` y tokens nunca llegan al cliente. `NEXT_PUBLIC_*` solo contiene URL de estilo y URL pública.
+- **Cabeceras** (`next.config.ts`): `X-Content-Type-Options`, `Referrer-Policy`, `X-Frame-Options`, `Permissions-Policy`. No se fija CSP estricta porque MapLibre/ECharts/Next requieren estilos y workers dinámicos; si añades una, permite `worker-src 'self' blob:` y `connect-src` para tu proveedor de tiles.
+- **Exposición**: en Compose solo se publica `127.0.0.1:3000`; PostgreSQL no publica puertos. El acceso remoto es por Tailscale (Serve o IP del tailnet). No expongas el puerto 3000 a Internet sin un proxy inverso con TLS y controles adicionales.
 
 ---
 
-## 14. Créditos y licencias
+## 13. Créditos y licencias
 
 - Datos de mapa base: © OpenStreetMap contributors, © CARTO (estilo Dark Matter). Respeta sus términos de uso y atribución.
 - FIT SDK: © Garmin (`@garmin/fitsdk`). Strava y su API son marcas de Strava, Inc.

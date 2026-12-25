@@ -11,7 +11,7 @@ import {
   UploadCloud,
 } from "lucide-react";
 import { getViewer } from "@/lib/auth";
-import { isSupabaseConfigured } from "@/lib/env";
+import { isDatabaseConfigured } from "@/lib/env";
 import { LoginForm } from "@/components/auth/login-form";
 
 export const metadata: Metadata = {
@@ -39,7 +39,7 @@ const FEATURES = [
   {
     icon: MapIcon,
     title: "Mapas con PostGIS",
-    text: "Trazados densos y heatmap de densidad sobre MapLibre GL, con geometrías simplificadas y RLS estricta.",
+    text: "Trazados densos y heatmap de densidad sobre MapLibre GL, con geometrías simplificadas en PostgreSQL/PostGIS. Todo se guarda en tu propio servidor.",
   },
   {
     icon: ShieldCheck,
@@ -54,7 +54,7 @@ export default async function LoginPage({
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
   const params = await searchParams;
-  const configured = isSupabaseConfigured();
+  const configured = isDatabaseConfigured();
   const viewer = await getViewer();
   const next = safeNext(params.next);
 
@@ -108,7 +108,7 @@ export default async function LoginPage({
               {[
                 { k: "GAP", v: "Minetti" },
                 { k: "Carga", v: "CTL · ATL · TSB" },
-                { k: "Mapas", v: "PostGIS + RLS" },
+                { k: "Mapas", v: "PostGIS propio" },
                 { k: "Formato", v: ".FIT / .ZIP" },
               ].map((item) => (
                 <div
@@ -200,8 +200,8 @@ export default async function LoginPage({
                 </h2>
                 <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
                   {configured
-                    ? "Inicia sesión o crea una cuenta para sincronizar tus actividades y ajustes."
-                    : "Sin Supabase la app arranca en modo demo con un historial sintético completo."}
+                    ? "Inicia sesión o crea una cuenta para guardar tus actividades, archivos FIT y ajustes en tu servidor."
+                    : "Sin DATABASE_URL la app arranca en modo demo con un historial sintético completo."}
                 </p>
               </div>
 
@@ -210,10 +210,10 @@ export default async function LoginPage({
 
             <div className="mt-5 flex items-center justify-center gap-4 text-[10px] text-slate-600">
               <span className="inline-flex items-center gap-1.5">
-                <DatabaseZap className="size-3" /> Next.js 16 · Supabase · PostGIS
+                <DatabaseZap className="size-3" /> Next.js 16 · PostgreSQL · PostGIS
               </span>
               <span className="inline-flex items-center gap-1.5">
-                <ShieldCheck className="size-3" /> RLS por usuario
+                <ShieldCheck className="size-3" /> Autoalojado · sesión httpOnly
               </span>
             </div>
           </div>

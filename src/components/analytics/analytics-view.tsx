@@ -810,7 +810,7 @@ export function AnalyticsView({
 
         <p className="mt-6 text-center text-[10px] text-slate-700">
           OverPulse · best efforts por ventana deslizante interpolada · EF calculada con velocidad
-          GAP y FC media · {isDemo ? "datos de demostración" : "datos privados por RLS"}
+          GAP y FC media · {isDemo ? "datos de demostración" : "datos privados de tu cuenta"}
         </p>
       </div>
     </div>

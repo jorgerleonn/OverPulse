@@ -3,15 +3,15 @@ import type { Feature, LineString } from "geojson";
 import type { Bbox } from "@/lib/analytics/types";
 import { haversineMeters, isValidLatLon } from "@/lib/analytics/geo";
 import type { Viewer } from "@/lib/auth";
+import { query as dbQuery } from "@/lib/db";
 import { getDemoDataset } from "@/lib/demo/data";
-import { isSupabaseConfigured } from "@/lib/env";
+import { isDatabaseConfigured } from "@/lib/env";
 import { utcDateKey } from "@/lib/format";
 import {
   EMPTY_HEATMAP,
   type HeatmapFeatureCollection,
   type HeatmapFeatureProperties,
 } from "@/lib/heatmap";
-import { createSupabaseServerClient } from "@/lib/supabase/server";
 
 export interface HeatmapQuery {
   minLat: number;
@@ -76,8 +76,8 @@ function bboxIntersects(a: Bbox | null, q: HeatmapQuery): boolean {
 }
 
 /**
- * Mismo contrato que la RPC `get_heatmap_geojson` pero sobre el dataset demo.
- * Aplica bbox + filtros y simplifica las trazadas a ~12 m.
+ * Mismo contrato que la función SQL `get_heatmap_geojson` pero sobre el
+ * dataset demo. Aplica bbox + filtros y simplifica las trazadas a ~12 m.
  */
 function buildDemoHeatmap(query: HeatmapQuery): HeatmapFeatureCollection {
   const dataset = getDemoDataset();
@@ -134,33 +134,42 @@ function normalizeCollection(data: unknown): HeatmapFeatureCollection {
 
 /**
  * Devuelve las geometrías simplificadas que intersectan el viewport y cumplen
- * los filtros. En producción llama a la RPC PostGIS `get_heatmap_geojson`
- * (security invoker + RLS); en modo demo filtra el dataset sintético.
+ * los filtros. En producción llama a la función PostGIS `get_heatmap_geojson`
+ * con el `user_id` de la sesión; en modo demo filtra el dataset sintético.
  */
 export async function getHeatmapFeatures(
   viewer: Viewer,
   query: HeatmapQuery,
 ): Promise<HeatmapFeatureCollection> {
-  if (viewer.isDemo || !isSupabaseConfigured()) {
+  if (viewer.isDemo || !isDatabaseConfigured()) {
     return buildDemoHeatmap(query);
   }
 
-  const supabase = await createSupabaseServerClient();
-  const { data, error } = await supabase.rpc("get_heatmap_geojson", {
-    p_min_lat: query.minLat,
-    p_max_lat: query.maxLat,
-    p_min_lon: query.minLon,
-    p_max_lon: query.maxLon,
-    p_date_from: query.dateFrom ? `${query.dateFrom}T00:00:00.000Z` : null,
-    p_date_to: query.dateTo ? `${query.dateTo}T23:59:59.999Z` : null,
-    p_min_distance_m: query.minDistanceKm !== null ? query.minDistanceKm * 1000 : null,
-    p_max_distance_m: query.maxDistanceKm !== null ? query.maxDistanceKm * 1000 : null,
-    p_min_elevation_m: query.minElevationM,
-    p_max_elevation_m: query.maxElevationM,
-    p_sport_type: query.sportType,
-    p_limit: query.limit,
-  });
+  const rows = await dbQuery<{ geojson: unknown }>(
+    `select public.get_heatmap_geojson(
+              $1::uuid, $2::double precision, $3::double precision,
+              $4::double precision, $5::double precision,
+              $6::timestamptz, $7::timestamptz,
+              $8::double precision, $9::double precision,
+              $10::double precision, $11::double precision,
+              $12::text, $13::integer
+            ) as geojson`,
+    [
+      viewer.userId,
+      query.minLat,
+      query.maxLat,
+      query.minLon,
+      query.maxLon,
+      query.dateFrom ? `${query.dateFrom}T00:00:00.000Z` : null,
+      query.dateTo ? `${query.dateTo}T23:59:59.999Z` : null,
+      query.minDistanceKm !== null ? query.minDistanceKm * 1000 : null,
+      query.maxDistanceKm !== null ? query.maxDistanceKm * 1000 : null,
+      query.minElevationM,
+      query.maxElevationM,
+      query.sportType,
+      query.limit,
+    ],
+  );
 
-  if (error) throw new Error(`No se pudieron cargar las rutas: ${error.message}`);
-  return normalizeCollection(data);
+  return normalizeCollection(rows[0]?.geojson ?? null);
 }
