@@ -95,6 +95,140 @@ export const HEATMAP_PALETTE_LIST: readonly HeatmapPalette[] = [
   HEATMAP_PALETTES.plasma,
 ];
 
+/** Punto [longitud, latitud] en el orden GeoJSON. */
+export type HeatmapPosition = [number, number];
+
+const MAX_CORNER_CUT_M = 18;
+const EARTH_M_PER_DEG_LAT = 110_540;
+const EARTH_M_PER_DEG_LON_EQ = 111_320;
+
+function approxDistanceMeters(a: readonly number[], b: readonly number[]): number {
+  const midLatRad = ((a[1] + b[1]) * Math.PI) / 360;
+  const dx = (a[0] - b[0]) * EARTH_M_PER_DEG_LON_EQ * Math.cos(midLatRad);
+  const dy = (a[1] - b[1]) * EARTH_M_PER_DEG_LAT;
+  return Math.hypot(dx, dy);
+}
+
+/**
+ * Suaviza una polilínea (GeoJSON LineString) redondeando cada esquina de forma
+ * local: sustituye cada vértice interior por una curva de Bézier cuadrática
+ * entre dos puntos situados como máximo a 18 m del vértice (o a medio tramo si
+ * el segmento es más corto). Así las rectas largas no se deforman ni las
+ * curvas simplificadas se ven como segmentos rectos.
+ *
+ * Conserva los extremos, no produce sobreoscilaciones y mantiene la curva
+ * dentro del convex hull local de los puntos.
+ *
+ * `samplesPerCorner`: puntos generados por cada curva (2 por defecto).
+ */
+export function smoothLineCoordinates(
+  coordinates: ReadonlyArray<readonly number[]>,
+  samplesPerCorner = 2,
+): HeatmapPosition[] {
+  const samples = Math.max(1, Math.floor(samplesPerCorner));
+  if (!Array.isArray(coordinates) || coordinates.length < 3 || samples < 2) {
+    return coordinates
+      .filter((point) => Array.isArray(point) && point.length >= 2)
+      .map((point) => [point[0], point[1]]);
+  }
+
+  // Elimina puntos no finitos y duplicados consecutivos (muy frecuentes tras
+  // simplificar o al rellenar huecos de GPS).
+  const points: HeatmapPosition[] = [];
+  for (const point of coordinates) {
+    if (!point || point.length < 2 || !Number.isFinite(point[0]) || !Number.isFinite(point[1])) {
+      continue;
+    }
+    const previous = points[points.length - 1];
+    if (previous && Math.abs(previous[0] - point[0]) < 1e-12 && Math.abs(previous[1] - point[1]) < 1e-12) {
+      continue;
+    }
+    points.push([point[0], point[1]]);
+  }
+  if (points.length < 3 || samples < 2) return points;
+
+  const round6 = (value: number) => Math.round(value * 1e6) / 1e6;
+  const output: HeatmapPosition[] = [points[0]];
+
+  const pushPoint = (lon: number, lat: number) => {
+    const roundedLon = round6(lon);
+    const roundedLat = round6(lat);
+    const last = output[output.length - 1];
+    if (
+      last &&
+      Math.abs(last[0] - roundedLon) < 1e-9 &&
+      Math.abs(last[1] - roundedLat) < 1e-9
+    ) {
+      return;
+    }
+    output.push([roundedLon, roundedLat]);
+  };
+
+  for (let i = 1; i < points.length - 1; i += 1) {
+    const previous = points[i - 1];
+    const current = points[i];
+    const next = points[i + 1];
+
+    const distanceIn = approxDistanceMeters(previous, current);
+    const distanceOut = approxDistanceMeters(current, next);
+    if (distanceIn < 1e-6 || distanceOut < 1e-6) continue;
+
+    // Radio de redondeo acotado: nunca más de 18 m ni más de medio segmento.
+    const cutIn = Math.min(distanceIn * 0.5, MAX_CORNER_CUT_M);
+    const cutOut = Math.min(distanceOut * 0.5, MAX_CORNER_CUT_M);
+
+    const startLon = current[0] + ((previous[0] - current[0]) * cutIn) / distanceIn;
+    const startLat = current[1] + ((previous[1] - current[1]) * cutIn) / distanceIn;
+    const endLon = current[0] + ((next[0] - current[0]) * cutOut) / distanceOut;
+    const endLat = current[1] + ((next[1] - current[1]) * cutOut) / distanceOut;
+
+    // Inicio de la curva (une con la recta anterior).
+    pushPoint(startLon, startLat);
+
+    // Curva de Bézier cuadrática: start → control (current) → end.
+    for (let step = 1; step <= samples; step += 1) {
+      const t = step / samples;
+      const inverse = 1 - t;
+      const lon =
+        inverse * inverse * startLon +
+        2 * inverse * t * current[0] +
+        t * t * endLon;
+      const lat =
+        inverse * inverse * startLat +
+        2 * inverse * t * current[1] +
+        t * t * endLat;
+      pushPoint(lon, lat);
+    }
+  }
+
+  const last = points[points.length - 1];
+  pushPoint(last[0], last[1]);
+  return output;
+}
+
+/** Aplica el suavizado a todas las LineString de una FeatureCollection. */
+export function smoothHeatmapCollection(
+  collection: HeatmapFeatureCollection,
+): HeatmapFeatureCollection {
+  if (!collection.features || collection.features.length === 0) return collection;
+  return {
+    ...collection,
+    features: collection.features.map((feature) => {
+      const geometry = feature.geometry;
+      if (!geometry || geometry.type !== "LineString" || !Array.isArray(geometry.coordinates)) {
+        return feature;
+      }
+      return {
+        ...feature,
+        geometry: {
+          ...geometry,
+          coordinates: smoothLineCoordinates(geometry.coordinates),
+        },
+      };
+    }),
+  };
+}
+
 /** Límites geográficos aceptados por la API / RPC. */
 export interface HeatmapBounds {
   minLat: number;

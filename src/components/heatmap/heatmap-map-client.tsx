@@ -9,6 +9,7 @@ import { getPublicEnv } from "@/lib/env";
 import {
   EMPTY_HEATMAP,
   HEATMAP_PALETTES,
+  smoothHeatmapCollection,
   type HeatmapBounds,
   type HeatmapFeatureCollection,
   type HeatmapMode,
@@ -94,6 +95,15 @@ export function HeatmapMap({
   const styleUrl = getPublicEnv().mapStyleUrl;
   const palette = HEATMAP_PALETTES[paletteId];
   const featureCount = features.features.length;
+  // En Trazados se suavizan las polilíneas (~2× puntos) para que las esquinas
+  // de la geometría simplificada no se vean como segmentos rectos. En
+  // Densidad se mantiene la geometría original para no alterar la intensidad
+  // calibrada del acumulador de vértices.
+  const tracksFeatures = React.useMemo(
+    () => smoothHeatmapCollection(features),
+    [features],
+  );
+  const sourceFeatures = mode === "tracks" ? tracksFeatures : features;
 
   React.useEffect(() => {
     onViewportRef.current = onViewportChange;
@@ -212,8 +222,8 @@ export function HeatmapMap({
     if (!map || !ready) return;
     const source = map.getSource("routes") as unknown as SourceWithSetData | undefined;
     if (!source) return;
-    source.setData(features);
-  }, [ready, features]);
+    source.setData(sourceFeatures);
+  }, [ready, sourceFeatures]);
 
   /* ------------------------ Estilo según modo/paleta --------------------- */
   React.useEffect(() => {
