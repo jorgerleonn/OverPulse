@@ -4,7 +4,6 @@ import * as React from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import {
-  Activity,
   BarChart3,
   ChevronRight,
   Flame,
@@ -17,6 +16,7 @@ import {
   X,
 } from "lucide-react";
 import { toast } from "sonner";
+import { OverPulseMark } from "@/components/brand/overpulse-mark";
 import type { Viewer } from "@/lib/auth";
 import { cn } from "@/lib/utils";
 import { Badge } from "@/components/ui/badge";
@@ -78,10 +78,7 @@ function isItemActive(pathname: string, href: string): boolean {
 function Brand({ compact = false }: { compact?: boolean }) {
   return (
     <Link href="/" className="group flex items-center gap-2.5 outline-none">
-      <span className="relative flex size-9 items-center justify-center rounded-xl bg-gradient-to-br from-[#ff7a33] to-[#e63e00] shadow-[0_10px_28px_-10px_rgba(252,82,0,0.9)] transition-transform group-hover:scale-[1.03]">
-        <Activity className="size-5 text-[#1c0900]" strokeWidth={2.6} />
-        <span className="absolute -right-0.5 -bottom-0.5 size-2 rounded-full border border-[#090c11] bg-cyan-300" />
-      </span>
+      <OverPulseMark className="size-9 transition-transform group-hover:scale-[1.03]" />
       {!compact && (
         <span className="flex flex-col leading-none">
           <span className="text-[15px] font-bold tracking-[0.16em] text-white">OVERPULSE</span>

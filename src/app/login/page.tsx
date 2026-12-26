@@ -2,7 +2,6 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import {
-  Activity,
   BarChart3,
   DatabaseZap,
   Flame,
@@ -10,6 +9,7 @@ import {
   ShieldCheck,
   UploadCloud,
 } from "lucide-react";
+import { OverPulseMark } from "@/components/brand/overpulse-mark";
 import { getViewer } from "@/lib/auth";
 import { isDatabaseConfigured } from "@/lib/env";
 import { LoginForm } from "@/components/auth/login-form";
@@ -76,10 +76,7 @@ export default async function LoginPage({
         {/* Panel editorial */}
         <section className="flex flex-col justify-between px-6 pt-8 pb-10 sm:px-10 lg:px-16 lg:py-12">
           <Link href="/" className="flex w-fit items-center gap-3 outline-none">
-            <span className="relative flex size-10 items-center justify-center rounded-xl bg-gradient-to-br from-[#ff7a33] to-[#e63e00] shadow-[0_12px_34px_-10px_rgba(252,82,0,0.95)]">
-              <Activity className="size-5 text-[#1c0900]" strokeWidth={2.6} />
-              <span className="absolute -right-0.5 -bottom-0.5 size-2.5 rounded-full border-2 border-[#06080c] bg-cyan-300" />
-            </span>
+            <OverPulseMark className="size-10" />
             <span className="flex flex-col leading-none">
               <span className="text-base font-bold tracking-[0.2em] text-white">OVERPULSE</span>
               <span className="mt-1 font-mono text-[9px] tracking-[0.28em] text-muted-foreground">

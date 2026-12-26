@@ -1,3 +1,7 @@
+<p align="center">
+  <img src="public/brand/overpulse-wordmark.svg" alt="OverPulse — Run Telemetry Lab" width="720" />
+</p>
+
 # OverPulse · Running Analytics (autoalojado, FIT-first + Strava opcional)
 
 Webapp de análisis de running estilo laboratorio de telemetría. Importa tus archivos **`.fit` / `.fit.gz` / ZIP oficial de Strava** con procesado local en el navegador y guarda todo en **tu propio servidor PostgreSQL + PostGIS**; los `.fit` originales se archivan en el disco del servidor. **No depende de Supabase ni de Vercel**: la autenticación es local (email + contraseña con scrypt y sesiones en PostgreSQL) y la app se despliega con Docker Compose en tu servidor (por ejemplo el de Madrid) y se publica dentro de tu tailnet con **Tailscale Serve**.
@@ -302,6 +306,7 @@ npm run lint            # eslint .
 npm test                # vitest run (122 tests)
 npm run test:coverage   # cobertura del motor (v8)
 npm run db:migrate      # aplica db/migrations/*.sql (requiere DATABASE_URL)
+npm run brand:icons     # regenera favicons e iconos desde public/brand/overpulse-mark.svg
 npm run sample:fit      # regenera public/samples/demo-run.fit
 ```
 
