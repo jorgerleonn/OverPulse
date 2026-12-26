@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="public/brand/overpulse-wordmark.svg" alt="OverPulse — Run Telemetry Lab" width="720" />
+  <img src="public/brand/overpulse-logo.png" alt="OverPulse — Run Telemetry Lab" width="240" />
 </p>
 
 # OverPulse · Running Analytics (autoalojado, FIT-first + Strava opcional)
@@ -306,7 +306,7 @@ npm run lint            # eslint .
 npm test                # vitest run (122 tests)
 npm run test:coverage   # cobertura del motor (v8)
 npm run db:migrate      # aplica db/migrations/*.sql (requiere DATABASE_URL)
-npm run brand:icons     # regenera favicons e iconos desde public/brand/overpulse-mark.svg
+npm run brand:icons     # regenera favicons e iconos desde public/favicon.jpeg
 npm run sample:fit      # regenera public/samples/demo-run.fit
 ```
 

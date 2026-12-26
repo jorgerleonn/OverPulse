@@ -1,20 +1,41 @@
 #!/usr/bin/env node
 /**
- * Genera los favicons e iconos de app a partir de `public/brand/overpulse-mark.svg`.
- * Requiere `sharp` (dependencia de Next.js) y es idempotente:
+ * Genera favicons e iconos de OverPulse a partir de `public/favicon.jpeg`
+ * (logo cuadrado 2048×2048). El símbolo circular se recorta sin el texto para
+ * favicons pequeños; el logo completo se exporta como `overpulse-logo.png`.
+ *
+ * Requiere `sharp` (dependencia de Next.js). Es idempotente:
  *   node scripts/generate-favicons.mjs
  */
-import { copyFile, mkdir, readFile, writeFile } from "node:fs/promises";
+import { mkdir, stat, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import sharp from "sharp";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
-const svgPath = path.join(root, "public", "brand", "overpulse-mark.svg");
-const svg = await readFile(svgPath);
+const sourcePath = path.join(root, "public", "favicon.jpeg");
 
-async function renderPng(size) {
-  return sharp(svg, { density: 384 }).resize(size, size).png().toBuffer();
+try {
+  await stat(sourcePath);
+} catch {
+  console.error("No existe public/favicon.jpeg (logo fuente 2048×2048).");
+  process.exit(1);
+}
+
+/**
+ * Recorte cuadrado del símbolo (arco + pulso) del logo de 2048×2048,
+ * justo antes del texto OVERPULSE (que empieza en y≈1335).
+ */
+const SYMBOL_CROP = { left: 581, top: 440, width: 885, height: 885 };
+
+async function renderSymbol(size) {
+  return sharp(sourcePath)
+    .extract(SYMBOL_CROP)
+    .resize(size, size, { fit: "cover" })
+    // RGBA explícito: el decodificador de ICO de Next/Turbopack exige alfa.
+    .ensureAlpha()
+    .png({ compressionLevel: 9 })
+    .toBuffer();
 }
 
 /** ICO con entradas PNG (soportado por navegadores modernos y Windows). */
@@ -45,19 +66,22 @@ function buildIco(pngs) {
 
 const brandDir = path.join(root, "public", "brand");
 await mkdir(brandDir, { recursive: true });
-await copyFile(svgPath, path.join(root, "src", "app", "icon.svg"));
 
-await writeFile(path.join(root, "src", "app", "apple-icon.png"), await renderPng(180));
+// Iconos de Next.js (app router): favicon.ico, icon.png y apple-icon.png.
+await writeFile(path.join(root, "src", "app", "icon.png"), await renderSymbol(512));
+await writeFile(path.join(root, "src", "app", "apple-icon.png"), await renderSymbol(180));
 
-for (const size of [192, 512]) {
-  await writeFile(path.join(brandDir, `overpulse-mark-${size}.png`), await renderPng(size));
-}
-
-const icoSizes = [16, 32, 48, 64];
 const icoPngs = [];
-for (const size of icoSizes) {
-  icoPngs.push({ size, buffer: await renderPng(size) });
+for (const size of [16, 32, 48, 64]) {
+  icoPngs.push({ size, buffer: await renderSymbol(size) });
 }
 await writeFile(path.join(root, "src", "app", "favicon.ico"), buildIco(icoPngs));
 
-console.log("Favicons e iconos generados en src/app/ y public/brand/");
+// Assets de marca reutilizables.
+await writeFile(path.join(brandDir, "overpulse-symbol.png"), await renderSymbol(256));
+await sharp(sourcePath)
+  .resize(768, 768, { fit: "cover" })
+  .png({ compressionLevel: 9 })
+  .toFile(path.join(brandDir, "overpulse-logo.png"));
+
+console.log("Favicons e iconos generados desde public/favicon.jpeg");
