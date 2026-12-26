@@ -4,7 +4,7 @@ import { getViewer } from "@/lib/auth";
 import { STRAVA_STATE_COOKIE } from "@/lib/auth-cookie";
 import { isDatabaseConfigured } from "@/lib/env";
 import { isSecureRequest } from "@/lib/server/auth";
-import { getStravaEnv } from "@/lib/server/env";
+import { getStravaEnv, resolveRequestOrigin } from "@/lib/server/env";
 import { STRAVA_AUTHORIZE_URL } from "@/lib/strava/api";
 
 /**
@@ -13,7 +13,7 @@ import { STRAVA_AUTHORIZE_URL } from "@/lib/strava/api";
  * en cookie httpOnly (SameSite=Lax) para proteger el callback de CSRF.
  */
 export async function GET(request: NextRequest) {
-  const origin = request.nextUrl.origin;
+  const origin = resolveRequestOrigin(request);
   const toImport = (code: string) =>
     NextResponse.redirect(new URL(`/import?strava=${code}`, origin));
 

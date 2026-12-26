@@ -1,4 +1,5 @@
 import "server-only";
+import type { NextRequest } from "next/server";
 
 /**
  * Variables de entorno exclusivas de servidor. Ningún módulo cliente debe
@@ -38,4 +39,28 @@ export function getAppUrl(origin?: string): string {
   const explicit = read(process.env.NEXT_PUBLIC_APP_URL);
   if (explicit) return explicit.replace(/\/$/, "");
   return (origin || "http://localhost:3000").replace(/\/$/, "");
+}
+
+/**
+ * Origen público real de la petición para redirecciones.
+ * Detrás de Tailscale Serve / proxy inverso, `request.nextUrl.origin` puede
+ * ser `http://localhost:3000`; por eso se prioriza `NEXT_PUBLIC_APP_URL` y,
+ * si no está definida, `X-Forwarded-Host`/`X-Forwarded-Proto` (o `Host`).
+ */
+export function resolveRequestOrigin(request: NextRequest): string {
+  const explicit = read(process.env.NEXT_PUBLIC_APP_URL);
+  if (explicit) return explicit.replace(/\/$/, "");
+
+  const forwardedHost = request.headers.get("x-forwarded-host")?.split(",")[0]?.trim();
+  const host = forwardedHost || request.headers.get("host")?.trim();
+  if (!host) return request.nextUrl.origin.replace(/\/$/, "");
+
+  const forwardedProto = request.headers.get("x-forwarded-proto")?.split(",")[0]?.trim();
+  const proto =
+    forwardedProto === "https" || forwardedProto === "http"
+      ? forwardedProto
+      : request.nextUrl.protocol.replace(":", "") === "https"
+        ? "https"
+        : "http";
+  return `${proto}://${host}`.replace(/\/$/, "");
 }

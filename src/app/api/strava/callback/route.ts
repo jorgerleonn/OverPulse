@@ -3,6 +3,7 @@ import { getViewer } from "@/lib/auth";
 import { STRAVA_STATE_COOKIE } from "@/lib/auth-cookie";
 import { isDatabaseConfigured } from "@/lib/env";
 import { isSecureRequest } from "@/lib/server/auth";
+import { resolveRequestOrigin } from "@/lib/server/env";
 import { exchangeAuthorizationCode, saveStravaConnection } from "@/lib/strava/tokens";
 
 /**
@@ -12,7 +13,7 @@ import { exchangeAuthorizationCode, saveStravaConnection } from "@/lib/strava/to
  * tokens nunca se exponen en la URL ni en la respuesta.
  */
 export async function GET(request: NextRequest) {
-  const origin = request.nextUrl.origin;
+  const origin = resolveRequestOrigin(request);
   const url = request.nextUrl;
 
   const redirectWithClearedState = (code: string) => {
