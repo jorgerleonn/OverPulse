@@ -519,8 +519,8 @@ export function ActivityDetailView({ detail, units, isDemo }: ActivityDetailView
 
           {/* Columna lateral */}
           <aside className="flex min-w-0 flex-col gap-5">
-            <BestEffortsCard efforts={efforts} />
             <ZonesCard zones={streams.zones} />
+            <BestEffortsCard efforts={efforts} />
             <GradeDistributionCard buckets={gradeDistribution} />
 
             {notes.trim().length > 0 && (

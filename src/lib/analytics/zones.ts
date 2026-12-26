@@ -185,6 +185,27 @@ export function computeZoneSummary(
   };
 }
 
+/** Porcentajes de tiempo (0-100) en Z1..Z5 de frecuencia cardíaca. */
+export type HrZonePercents = [number, number, number, number, number];
+
+/**
+ * Extrae los porcentajes de entrenamiento por zonas cardiacas a partir del
+ * resumen de zonas. Devuelve `null` si la actividad no tiene datos de FC.
+ * Se recalcula desde `seconds` para evitar porcentajes obsoletos.
+ */
+export function hrZonePercents(zones: ZoneSummary | null | undefined): HrZonePercents | null {
+  const buckets = zones?.hr;
+  if (!Array.isArray(buckets) || buckets.length !== 5) return null;
+
+  const sorted = [...buckets].sort((a, b) => a.zone - b.zone);
+  const seconds = sorted.map((bucket) => (Number.isFinite(bucket.seconds) && bucket.seconds > 0 ? bucket.seconds : 0));
+  const total = seconds.reduce((sum, value) => sum + value, 0);
+  if (!(total > 0)) return null;
+
+  const percents = seconds.map((value) => Math.round((value / total) * 1000) / 10);
+  return percents as HrZonePercents;
+}
+
 export interface GradeDistributionInput {
   grade: number[];
   moving: boolean[];

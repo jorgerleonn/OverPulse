@@ -1,8 +1,9 @@
 import type { Metadata } from "next";
 import { DashboardView } from "@/components/dashboard/dashboard-view";
 import type { ActivityRecord } from "@/lib/analytics/types";
+import type { HrZonePercents } from "@/lib/analytics/zones";
 import { requireViewer } from "@/lib/auth";
-import { getActivities } from "@/lib/data/activities";
+import { getActivities, getActivityHrZonePercents } from "@/lib/data/activities";
 import { getUserSettings } from "@/lib/data/settings";
 
 export const metadata: Metadata = {
@@ -23,7 +24,15 @@ export default async function DashboardPage() {
       error instanceof Error ? error.message : "No se pudieron cargar las actividades.";
   }
 
-  const settings = await getUserSettings(viewer);
+  const [settings, hrZonePercentsByActivity] = await Promise.all([
+    getUserSettings(viewer),
+    activities.length > 0
+      ? getActivityHrZonePercents(
+          viewer,
+          activities.map((activity) => activity.id),
+        ).catch(() => ({} as Record<string, HrZonePercents>))
+      : Promise.resolve({} as Record<string, HrZonePercents>),
+  ]);
   const nowIso = new Date().toISOString();
 
   return (
@@ -33,6 +42,7 @@ export default async function DashboardPage() {
       isDemo={viewer.isDemo}
       nowIso={nowIso}
       loadError={loadError}
+      hrZonePercentsByActivity={hrZonePercentsByActivity}
     />
   );
 }

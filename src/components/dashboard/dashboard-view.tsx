@@ -28,6 +28,7 @@ import { Input } from "@/components/ui/input";
 import { addUtcDays } from "@/lib/analytics/math";
 import { computeFitnessSeries, formLabel } from "@/lib/analytics/load";
 import type { ActivityRecord, Units } from "@/lib/analytics/types";
+import type { HrZonePercents } from "@/lib/analytics/zones";
 import {
   buildCalendarDayMap,
   buildVolumeBuckets,
@@ -55,6 +56,7 @@ interface DashboardViewProps {
   isDemo: boolean;
   nowIso: string;
   loadError?: string | null;
+  hrZonePercentsByActivity?: Record<string, HrZonePercents>;
 }
 
 const CALENDAR_WEEKS = 26;
@@ -106,6 +108,7 @@ export function DashboardView({
   isDemo,
   nowIso,
   loadError,
+  hrZonePercentsByActivity = {},
 }: DashboardViewProps) {
   const todayKey = utcDateKey(nowIso);
   const [period, setPeriod] = React.useState<PeriodId>("12w");
@@ -647,7 +650,11 @@ export function DashboardView({
             <Badge variant="outline">{periodLabel}</Badge>
           </CardHeader>
           <CardContent className="pt-4">
-            <RecentActivitiesTable activities={filtered} units={units} />
+            <RecentActivitiesTable
+              activities={filtered}
+              units={units}
+              hrZonePercentsByActivity={hrZonePercentsByActivity}
+            />
           </CardContent>
         </Card>
 

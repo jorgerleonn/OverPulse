@@ -22,6 +22,7 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import type { ActivityRecord, Units } from "@/lib/analytics/types";
+import type { HrZonePercents } from "@/lib/analytics/zones";
 import {
   formatClock,
   formatDateShort,
@@ -29,9 +30,11 @@ import {
   formatElevation,
   formatNumber,
   formatPace,
+  formatPercent,
   sportLabel,
 } from "@/lib/format";
 import { cn } from "@/lib/utils";
+import { ZONE_COLORS } from "@/lib/zone-palette";
 
 function normalizeText(value: string): string {
   return value
@@ -40,12 +43,98 @@ function normalizeText(value: string): string {
     .replace(/[\u0300-\u036f]/g, "");
 }
 
+function HrZoneGrid({
+  percents,
+  className,
+}: {
+  percents: HrZonePercents | undefined;
+  className?: string;
+}) {
+  if (!percents) {
+    return (
+      <span
+        className="font-mono text-[10px] text-slate-600"
+        title="Sin datos de frecuencia cardíaca"
+      >
+        —
+      </span>
+    );
+  }
+
+  const label = percents
+    .map((percent, index) => `Z${index + 1} ${formatPercent(percent, 1)}`)
+    .join(" · ");
+
+  return (
+    <div
+      role="img"
+      aria-label={`Zonas cardiacas: ${label}`}
+      title={`Zonas cardiacas · ${label}`}
+      className={cn("grid grid-cols-5 gap-1", className)}
+    >
+      {percents.map((percent, index) => (
+        <div key={index} className="flex min-w-0 flex-col items-center gap-0.5">
+          <span
+            className="h-1 w-full rounded-full"
+            style={{
+              backgroundColor: ZONE_COLORS[index],
+              opacity: percent > 0 ? 0.95 : 0.2,
+            }}
+          />
+          <span className="font-mono text-[8px] leading-none text-slate-500">Z{index + 1}</span>
+          <span className="font-numeric text-[9.5px] leading-none text-slate-200">
+            {formatNumber(percent, percent > 0 && percent < 10 ? 1 : 0)}%
+          </span>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+function HrZoneInline({ percents }: { percents: HrZonePercents }) {
+  const detail = percents
+    .map((percent, index) => `Z${index + 1} ${formatPercent(percent, 1)}`)
+    .join(" · ");
+  return (
+    <div
+      role="img"
+      aria-label={`Zonas cardiacas: ${detail}`}
+      title={`Zonas cardiacas · ${detail}`}
+      className="mt-1.5 flex items-center gap-2"
+    >
+      <span className="flex h-1.5 w-[72px] shrink-0 overflow-hidden rounded-full bg-white/[0.05] ring-1 ring-white/[0.04] ring-inset">
+        {percents.map((percent, index) =>
+          percent > 0 ? (
+            <span
+              key={index}
+              style={{
+                width: `${Math.min(100, percent)}%`,
+                backgroundColor: ZONE_COLORS[index],
+              }}
+            />
+          ) : null,
+        )}
+      </span>
+      <span className="font-mono overflow-hidden text-[9px] tracking-tight text-ellipsis whitespace-nowrap text-slate-500">
+        {percents
+          .map(
+            (percent, index) =>
+              `Z${index + 1} ${formatNumber(percent, percent > 0 && percent < 10 ? 1 : 0)}%`,
+          )
+          .join(" · ")}
+      </span>
+    </div>
+  );
+}
+
 export function RecentActivitiesTable({
   activities,
   units,
+  hrZonePercentsByActivity = {},
 }: {
   activities: ActivityRecord[];
   units: Units;
+  hrZonePercentsByActivity?: Record<string, HrZonePercents>;
 }) {
   const [query, setQuery] = React.useState("");
   const [sport, setSport] = React.useState("all");
@@ -140,7 +229,7 @@ export function RecentActivitiesTable({
           {/* Tabla escritorio */}
           <div className="hidden overflow-hidden rounded-xl border border-white/[0.06] md:block">
             <div className="max-h-[500px] overflow-auto">
-              <Table className="min-w-[900px]">
+              <Table className="min-w-[920px]">
                 <TableHeader className="sticky top-0 z-10 bg-[#0c121a] shadow-[0_1px_0_rgba(255,255,255,0.06)]">
                   <TableRow className="border-0 hover:bg-transparent">
                     <TableHead className="px-4">Fecha</TableHead>
@@ -163,7 +252,7 @@ export function RecentActivitiesTable({
                         <TableCell className="px-4 text-[11.5px] whitespace-nowrap text-slate-400">
                           {formatDateShort(activity.started_at)}
                         </TableCell>
-                        <TableCell className="max-w-[300px]">
+                        <TableCell className="max-w-[420px]">
                           <div className="flex items-center gap-2">
                             <Link
                               href={`/activities/${activity.id}`}
@@ -178,6 +267,11 @@ export function RecentActivitiesTable({
                               </Badge>
                             )}
                           </div>
+                          {hrZonePercentsByActivity[activity.id] ? (
+                            <HrZoneInline percents={hrZonePercentsByActivity[activity.id]} />
+                          ) : (
+                            <p className="mt-1 font-mono text-[9px] text-slate-600">Sin datos de FC</p>
+                          )}
                         </TableCell>
                         <TableCell className="font-numeric text-right text-[12.5px] text-slate-100">
                           {formatDistance(activity.distance_m, units)}
@@ -250,6 +344,28 @@ export function RecentActivitiesTable({
                         </p>
                       </div>
                     ))}
+                  </div>
+                  <div className="mt-2.5 rounded-lg border border-white/[0.05] bg-black/15 px-2.5 py-2">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="font-mono text-[8.5px] tracking-[0.14em] text-slate-500 uppercase">
+                        Zonas cardiacas
+                      </span>
+                      <span className="font-mono text-[8.5px] text-slate-600">
+                        % del tiempo con pulso
+                      </span>
+                    </div>
+                    <div className="mt-1.5">
+                      {hrZonePercentsByActivity[activity.id] ? (
+                        <HrZoneGrid
+                          percents={hrZonePercentsByActivity[activity.id]}
+                          className="w-full"
+                        />
+                      ) : (
+                        <span className="font-mono text-[9.5px] text-slate-600">
+                          Sin datos de frecuencia cardíaca
+                        </span>
+                      )}
+                    </div>
                   </div>
                 </Link>
               </li>

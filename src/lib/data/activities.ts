@@ -9,7 +9,8 @@ import type {
   StreamColumns,
   ZoneSummary,
 } from "@/lib/analytics/types";
-import { emptyZoneSummary, GRADE_BUCKET_DEFINITIONS } from "@/lib/analytics/zones";
+import { emptyZoneSummary, GRADE_BUCKET_DEFINITIONS, hrZonePercents } from "@/lib/analytics/zones";
+import type { HrZonePercents } from "@/lib/analytics/zones";
 import type { Viewer } from "@/lib/auth";
 import { query, queryOne } from "@/lib/db";
 import { getDemoDataset } from "@/lib/demo/data";
@@ -184,6 +185,44 @@ export async function getActivityDetail(
     streams,
     isDemo: false,
   };
+}
+
+/**
+ * Porcentajes por zonas cardiacas (Z1..Z5) de las actividades indicadas.
+ * Solo devuelve entradas para actividades con datos de FC. En demo usa el
+ * dataset sintético; en producción una consulta ligera a `activity_streams`.
+ */
+export async function getActivityHrZonePercents(
+  viewer: Viewer,
+  activityIds: string[],
+): Promise<Record<string, HrZonePercents>> {
+  const result: Record<string, HrZonePercents> = {};
+  if (activityIds.length === 0) return result;
+
+  if (viewer.isDemo || !isDatabaseConfigured()) {
+    const dataset = getDemoDataset();
+    for (const id of activityIds) {
+      const percents = hrZonePercents(dataset.details.get(id)?.streams.zones);
+      if (percents) result[id] = percents;
+    }
+    return result;
+  }
+
+  for (let offset = 0; offset < activityIds.length; offset += 200) {
+    const chunk = activityIds.slice(offset, offset + 200);
+    const rows = await query<{ activity_id: string; zones: ZoneSummary | null }>(
+      `select activity_id, zones
+         from public.activity_streams
+        where user_id = $1 and activity_id = any($2::uuid[])`,
+      [viewer.userId, chunk],
+    );
+    for (const row of rows) {
+      const percents = hrZonePercents(row.zones);
+      if (percents) result[row.activity_id] = percents;
+    }
+  }
+
+  return result;
 }
 
 /* -------------------------------------------------------------------------- */

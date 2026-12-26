@@ -14,8 +14,7 @@ import {
   formatPercent,
 } from "@/lib/format";
 import { cn } from "@/lib/utils";
-
-const ZONE_COLORS = ["#38bdf8", "#34d399", "#facc15", "#fb923c", "#f43f5e"] as const;
+import { ZONE_COLORS } from "@/lib/zone-palette";
 
 const GRADE_COLORS_BY_KEY: Record<string, string> = {
   strong_down: "#22d3ee",
@@ -175,21 +174,42 @@ function ZoneBarRow({
   );
 }
 
+function hrRangeText(bucket: ZoneBucket): string | null {
+  if (bucket.min === null && bucket.max === null) return null;
+  if (bucket.min !== null && bucket.max !== null) {
+    return `${Math.round(bucket.min)}–${Math.round(bucket.max)} ppm`;
+  }
+  if (bucket.min !== null) return `${Math.round(bucket.min)}+ ppm`;
+  return `< ${Math.round(bucket.max as number)} ppm`;
+}
+
+function safeZoneBuckets(buckets: ZoneBucket[]): ZoneBucket[] {
+  return buckets.length === 5
+    ? buckets
+    : [1, 2, 3, 4, 5].map((zone) => ({
+        zone: zone as ZoneBucket["zone"],
+        name: "",
+        seconds: 0,
+        percent: 0,
+        min: null,
+        max: null,
+      }));
+}
+
 export function ZonesCard({ zones }: { zones: ZoneSummary | null | undefined }) {
   const safeZones: ZoneSummary = {
-    hr: zones?.hr ?? [],
-    pace: zones?.pace ?? [],
-    gap: zones?.gap ?? [],
+    hr: safeZoneBuckets(zones?.hr ?? []),
+    pace: safeZoneBuckets(zones?.pace ?? []),
+    gap: safeZoneBuckets(zones?.gap ?? []),
   };
   const names =
-    safeZones.hr.length === 5 && safeZones.hr.every((bucket) => bucket.name)
+    safeZones.hr.every((bucket) => bucket.name)
       ? safeZones.hr.map((bucket) => bucket.name)
       : ["Recuperación", "Aeróbico", "Tempo", "Umbral", "VO₂ máx"];
 
   const hrTotal = safeZones.hr.reduce((sum, bucket) => sum + bucket.seconds, 0);
   const paceTotal = safeZones.pace.reduce((sum, bucket) => sum + bucket.seconds, 0);
   const gapTotal = safeZones.gap.reduce((sum, bucket) => sum + bucket.seconds, 0);
-  const allEmpty = hrTotal + paceTotal + gapTotal <= 0;
 
   return (
     <Card className="panel">
@@ -197,25 +217,86 @@ export function ZonesCard({ zones }: { zones: ZoneSummary | null | undefined }) 
         <PanelTitle
           icon={Waves}
           title="Zonas de intensidad"
-          description="FC sobre tiempo con pulso · Ritmo y GAP sobre tiempo en movimiento"
+          description="Porcentaje del entrenamiento por zonas cardiacas (tiempo con pulso) · Ritmo y GAP sobre tiempo en movimiento"
         />
       </CardHeader>
       <CardContent className="pt-4">
-        {allEmpty ? (
-          <div className="rounded-xl border border-dashed border-white/10 px-4 py-6 text-center">
-            <p className="text-xs font-medium text-slate-300">Sin datos de zonas</p>
-            <p className="mt-1 text-[11px] leading-relaxed text-slate-500">
-              La actividad no incluye frecuencia cardíaca ni velocidad suficiente para clasificar
-              el esfuerzo.
+        {/* Porcentaje del entreno por zonas cardiacas */}
+        <section aria-label="Porcentaje del entrenamiento por zonas cardiacas">
+          <div className="mb-2 flex items-baseline justify-between gap-2">
+            <p className="font-mono text-[9px] tracking-[0.16em] text-slate-500 uppercase">
+              Frecuencia cardíaca
             </p>
+            <span className="font-numeric text-[10px] text-slate-500">
+              {hrTotal > 0 ? formatClock(hrTotal) : "Sin datos"}
+            </span>
           </div>
-        ) : (
-          <div className="space-y-3.5">
-            <ZoneBarRow label="Frecuencia cardíaca" buckets={safeZones.hr} empty={hrTotal <= 0} />
-            <ZoneBarRow label="Ritmo real" buckets={safeZones.pace} empty={paceTotal <= 0} />
-            <ZoneBarRow label="Ritmo GAP" buckets={safeZones.gap} empty={gapTotal <= 0} />
-          </div>
-        )}
+
+          {hrTotal > 0 ? (
+            <div className="space-y-2.5" role="list">
+              {safeZones.hr.map((bucket) => {
+                const color = ZONE_COLORS[bucket.zone - 1] ?? "#64748b";
+                const percent = Math.max(0, Math.min(100, bucket.percent));
+                const name = bucket.name || names[bucket.zone - 1];
+                const range = hrRangeText(bucket);
+                return (
+                  <div
+                    key={bucket.zone}
+                    role="listitem"
+                    title={`Z${bucket.zone} ${name} · ${formatPercent(bucket.percent, 1)} del tiempo con pulso · ${formatClock(bucket.seconds)}${range ? ` · ${range}` : ""}`}
+                  >
+                    <div className="flex items-baseline justify-between gap-2">
+                      <span className="flex min-w-0 items-center gap-1.5">
+                        <span
+                          className="size-2 shrink-0 rounded-[2px]"
+                          style={{ backgroundColor: color }}
+                          aria-hidden="true"
+                        />
+                        <span className="font-mono shrink-0 text-[9.5px] text-slate-500">
+                          Z{bucket.zone}
+                        </span>
+                        <span className="truncate text-[11px] font-medium text-slate-300">
+                          {name}
+                        </span>
+                        {range ? (
+                          <span className="font-mono shrink-0 text-[9px] text-slate-600">
+                            {range}
+                          </span>
+                        ) : null}
+                      </span>
+                      <span className="font-numeric shrink-0 text-[11.5px] font-semibold text-slate-100">
+                        {formatPercent(bucket.percent, 1)}
+                      </span>
+                    </div>
+                    <div className="mt-1 flex items-center gap-2">
+                      <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-white/[0.05]">
+                        <div
+                          className="h-full rounded-full transition-[width]"
+                          style={{ width: `${percent}%`, backgroundColor: color }}
+                        />
+                      </div>
+                      <span className="font-numeric w-11 shrink-0 text-right text-[9.5px] text-slate-500">
+                        {formatClock(bucket.seconds)}
+                      </span>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          ) : (
+            <p className="rounded-lg border border-dashed border-white/10 px-3 py-2.5 text-[11px] leading-relaxed text-slate-500">
+              Esta actividad no tiene datos de frecuencia cardíaca; no se puede calcular el
+              porcentaje del entrenamiento por zonas cardiacas.
+            </p>
+          )}
+        </section>
+
+        <div className="my-4 h-px bg-white/[0.05]" />
+
+        <div className="space-y-3.5">
+          <ZoneBarRow label="Ritmo real" buckets={safeZones.pace} empty={paceTotal <= 0} />
+          <ZoneBarRow label="Ritmo GAP" buckets={safeZones.gap} empty={gapTotal <= 0} />
+        </div>
 
         <div className="mt-4 flex flex-wrap gap-x-3 gap-y-1.5 border-t border-white/[0.05] pt-3">
           {names.map((name, index) => (
