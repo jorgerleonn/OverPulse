@@ -18,6 +18,8 @@ import {
 import { toast } from "sonner";
 import { EditActivityDialog } from "@/components/activity/edit-activity-dialog";
 import { SplitsCard } from "@/components/activity/activity-splits";
+import { ChartInfo } from "@/components/charts/chart-info";
+import { CHART_GUIDES } from "@/lib/chart-guides";
 import {
   BestEffortsCard,
   GradeDistributionCard,
@@ -52,7 +54,7 @@ const ActivityMap = dynamic(
   {
     ssr: false,
     loading: () => (
-      <div className="flex h-full w-full items-center justify-center bg-[#070b11]">
+      <div className="flex h-full w-full items-center justify-center bg-card">
         <Loader2 className="size-5 animate-spin text-primary" />
       </div>
     ),
@@ -108,12 +110,12 @@ function KpiCell({
   sub?: React.ReactNode;
 }) {
   return (
-    <div className="min-w-0 bg-[#0c1118] px-4 py-3.5">
-      <p className="font-mono text-[9px] tracking-[0.16em] text-slate-500 uppercase">{label}</p>
-      <p className="font-numeric mt-1.5 truncate text-[16px] leading-tight font-semibold text-white sm:text-[17px]">
+    <div className="min-w-0 bg-card px-4 py-3.5">
+      <p className="font-mono text-[9px] tracking-[0.16em] text-muted-foreground uppercase">{label}</p>
+      <p className="font-numeric mt-1.5 truncate text-[16px] leading-tight font-semibold text-foreground sm:text-[17px]">
         {value}
       </p>
-      {sub ? <p className="mt-1 truncate text-[10.5px] text-slate-500">{sub}</p> : null}
+      {sub ? <p className="mt-1 truncate text-[10.5px] text-muted-foreground">{sub}</p> : null}
     </div>
   );
 }
@@ -136,27 +138,27 @@ function HoverReadout({ index, columns }: { index: number; columns: StreamColumn
     {
       label: "pend",
       value: formatPercentSigned(grade * 100, 1),
-      className: "text-orange-200",
+      className: "text-warning",
     },
-    { label: "ritmo", value: formatPaceValue(pace, "km"), className: "text-[#ffb38a]" },
-    { label: "gap", value: formatPaceValue(gap, "km"), className: "text-cyan-300" },
-    { label: "fc", value: hr !== null ? `${Math.round(hr)}` : "—", className: "text-red-300" },
-    { label: "cad", value: cad !== null ? `${Math.round(cad)}` : "—", className: "text-violet-300" },
+    { label: "ritmo", value: formatPaceValue(pace, "km"), className: "text-primary" },
+    { label: "gap", value: formatPaceValue(gap, "km"), className: "text-info" },
+    { label: "fc", value: hr !== null ? `${Math.round(hr)}` : "—", className: "text-negative" },
+    { label: "cad", value: cad !== null ? `${Math.round(cad)}` : "—", className: "text-chart-5" },
     { label: "pot", value: pwr !== null ? `${Math.round(pwr)} W` : "—" },
   ];
 
   return (
     <div
-      className="pointer-events-none absolute top-3 left-3 z-10 flex max-w-[calc(100%-5.5rem)] flex-wrap items-center gap-x-3 gap-y-1 rounded-xl border border-white/10 bg-[#070b11]/88 px-3 py-2 shadow-2xl backdrop-blur-md"
+      className="pointer-events-none absolute top-3 left-3 z-10 flex max-w-[calc(100%-5.5rem)] flex-wrap items-center gap-x-3 gap-y-1 rounded-xl border border-border bg-card px-3 py-2 shadow-2xl backdrop-blur-md"
       aria-live="polite"
     >
       {items.map((item, itemIndex) => (
         <span key={item.label} className="inline-flex items-baseline gap-1">
-          {itemIndex > 0 && <span className="mr-2 hidden h-3 w-px bg-white/10 sm:inline-block" />}
-          <span className="font-mono text-[9px] tracking-wider text-slate-500 uppercase">
+          {itemIndex > 0 && <span className="mr-2 hidden h-3 w-px bg-surface-subtle sm:inline-block" />}
+          <span className="font-mono text-[9px] tracking-wider text-muted-foreground uppercase">
             {item.label}
           </span>
-          <span className={cn("font-numeric text-[11px] font-medium text-slate-100", item.className)}>
+          <span className={cn("font-numeric text-[11px] font-medium text-foreground", item.className)}>
             {item.value}
           </span>
         </span>
@@ -315,17 +317,17 @@ export function ActivityDetailView({ detail, units, isDemo }: ActivityDetailView
 
       <div className="relative mx-auto w-full max-w-[1500px] px-4 py-6 sm:px-6 lg:px-8 lg:py-8">
         {/* Migas de pan */}
-        <nav aria-label="Migas de pan" className="flex items-center gap-1.5 text-[11px] text-slate-500">
+        <nav aria-label="Migas de pan" className="flex items-center gap-1.5 text-[11px] text-muted-foreground">
           <Link
             href="/"
-            className="inline-flex items-center gap-1 rounded transition-colors hover:text-slate-200 focus-visible:ring-2 focus-visible:ring-ring/40 focus-visible:outline-none"
+            className="inline-flex items-center gap-1 rounded transition-colors hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/40 focus-visible:outline-none"
           >
             <ArrowLeft className="size-3.5" /> Panel
           </Link>
-          <ChevronRight className="size-3 text-slate-700" />
-          <span className="truncate text-slate-400">{sportLabel(activity.sport_type)}</span>
-          <ChevronRight className="hidden size-3 text-slate-700 sm:block" />
-          <span className="hidden truncate text-slate-600 sm:block">{displayName}</span>
+          <ChevronRight className="size-3 text-faint" />
+          <span className="truncate text-muted-foreground">{sportLabel(activity.sport_type)}</span>
+          <ChevronRight className="hidden size-3 text-faint sm:block" />
+          <span className="hidden truncate text-faint sm:block">{displayName}</span>
         </nav>
 
         {/* Cabecera */}
@@ -334,15 +336,15 @@ export function ActivityDetailView({ detail, units, isDemo }: ActivityDetailView
             <div className="flex flex-wrap items-center gap-2">
               <Badge variant="default">{sportLabel(activity.sport_type)}</Badge>
               <Badge variant={isDemo ? "warning" : "secondary"}>{sourceLabel}</Badge>
-              <span className="font-mono text-[10.5px] tracking-wide text-slate-500">
+              <span className="font-mono text-[10.5px] tracking-wide text-muted-foreground">
                 {formatDateMedium(activity.started_at)} · {formatTime(activity.started_at)} UTC
                 {activity.timezone && activity.timezone !== "UTC" ? ` · ${activity.timezone}` : ""}
               </span>
             </div>
-            <h1 className="mt-2.5 max-w-4xl text-[26px] leading-[1.12] font-semibold tracking-[-0.035em] break-words text-white sm:text-[32px]">
+            <h1 className="mt-2.5 max-w-4xl text-[26px] leading-[1.12] font-semibold tracking-[-0.035em] break-words text-foreground sm:text-[32px]">
               {displayName}
             </h1>
-            {isDemo && <p className="mt-1.5 text-[11px] text-amber-200/70">Actividad de demostración · datos sintéticos</p>}
+            {isDemo && <p className="mt-1.5 text-[11px] text-warning">Actividad de demostración · datos sintéticos</p>}
           </div>
 
           <div className="flex shrink-0 flex-wrap items-center gap-2">
@@ -392,7 +394,7 @@ export function ActivityDetailView({ detail, units, isDemo }: ActivityDetailView
 
         {/* Banda de KPIs */}
         <Card className="panel mt-5 overflow-hidden p-0">
-          <div className="grid grid-cols-2 gap-px bg-white/[0.055] sm:grid-cols-3 lg:grid-cols-5">
+          <div className="grid grid-cols-2 gap-px bg-surface-subtle sm:grid-cols-3 lg:grid-cols-5">
             {kpis.map((kpi) => (
               <KpiCell key={kpi.label} label={kpi.label} value={kpi.value} sub={kpi.sub} />
             ))}
@@ -404,15 +406,15 @@ export function ActivityDetailView({ detail, units, isDemo }: ActivityDetailView
           <div className="min-w-0 space-y-5">
             {/* Mapa coloreado */}
             <Card className="panel overflow-hidden">
-              <div className="flex flex-col gap-3 border-b border-white/[0.06] px-4 py-3.5 2xl:flex-row 2xl:items-center 2xl:justify-between">
+              <div className="flex flex-col gap-3 border-b border-border px-4 py-3.5 2xl:flex-row 2xl:items-center 2xl:justify-between">
                 <div className="flex items-center gap-2.5">
                   <span className="flex size-8 items-center justify-center rounded-lg border border-primary/20 bg-primary/[0.08] text-primary">
                     <MapIcon className="size-4" />
                   </span>
                   <div>
-                    <p className="text-sm font-semibold tracking-tight text-white">Mapa de ruta</p>
+                    <p className="text-sm font-semibold tracking-tight text-foreground">Mapa de ruta</p>
                     <p className="text-[10.5px] text-muted-foreground">
-                      Coloreado por <span className="text-slate-300">{metricLabel}</span> · arrastra
+                      Coloreado por <span className="text-foreground/80">{metricLabel}</span> · arrastra
                       para mover, rueda para zoom
                     </p>
                   </div>
@@ -434,8 +436,8 @@ export function ActivityDetailView({ detail, units, isDemo }: ActivityDetailView
                         className={cn(
                           "rounded-lg border px-2.5 py-1.5 text-[11px] font-medium transition-all outline-none focus-visible:ring-2 focus-visible:ring-ring/50",
                           active
-                            ? "border-primary/50 bg-primary/15 text-[#ffb38a] shadow-[0_0_20px_-8px_rgba(252,82,0,0.8)]"
-                            : "border-white/[0.07] bg-white/[0.02] text-slate-400 hover:border-white/15 hover:text-slate-200",
+                            ? "border-primary/50 bg-primary/15 text-primary shadow-none"
+                            : "border-border bg-surface-subtle text-muted-foreground hover:border-border-strong hover:text-foreground",
                         )}
                       >
                         {option.shortLabel}
@@ -464,20 +466,24 @@ export function ActivityDetailView({ detail, units, isDemo }: ActivityDetailView
                 />
                 {hoverIndex !== null && <HoverReadout index={hoverIndex} columns={columns} />}
               </div>
-              <div className="flex flex-wrap items-center justify-between gap-2 border-t border-white/[0.06] px-4 py-2.5 text-[10.5px] text-slate-500">
+              <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border px-4 py-2.5 text-[10.5px] text-muted-foreground">
                 <span>
                   Pasa el cursor sobre el mapa o la gráfica: el cursor y el punto se sincronizan en
                   ambos sentidos.
                 </span>
-                <span className="font-mono text-slate-600">
+                <span className="font-mono text-faint">
                   {columns.lat.filter((value) => value !== null).length} puntos GPS
                 </span>
               </div>
             </Card>
 
             {/* Gráfica sincronizada */}
-            <Card className="panel overflow-hidden">
-              <CardHeader className="flex flex-row flex-wrap items-start justify-between gap-3 pb-0">
+            <Card className="panel relative overflow-visible">
+              <ChartInfo
+                guide={CHART_GUIDES.activityProfile}
+                className="absolute top-4 right-4 z-10"
+              />
+              <CardHeader className="flex flex-row flex-wrap items-start justify-between gap-3 pr-12 pb-0">
                 <div className="flex items-start gap-2.5">
                   <span className="mt-0.5 flex size-7 items-center justify-center rounded-lg border border-primary/20 bg-primary/[0.08] text-primary">
                     <Activity className="size-3.5" />
@@ -489,13 +495,13 @@ export function ActivityDetailView({ detail, units, isDemo }: ActivityDetailView
                     </CardDescription>
                   </div>
                 </div>
-                <div className="flex flex-wrap items-center gap-x-3 gap-y-1 pt-1 text-[10px] text-slate-400">
+                <div className="flex flex-wrap items-center gap-x-3 gap-y-1 pt-1 text-[10px] text-muted-foreground">
                   {[
-                    { label: "Elevación", color: "#facc15" },
-                    { label: "Ritmo", color: "#ff8a4c" },
-                    { label: "GAP", color: "#22d3ee" },
-                    { label: "FC", color: "#f87171" },
-                    { label: "Cadencia", color: "#c084fc" },
+                    { label: "Elevación", color: "var(--warning)" },
+                    { label: "Ritmo", color: "var(--accent)" },
+                    { label: "GAP", color: "var(--info)" },
+                    { label: "FC", color: "var(--negative)" },
+                    { label: "Cadencia", color: "var(--chart-5-color)" },
                   ].map((item) => (
                     <span key={item.label} className="inline-flex items-center gap-1.5">
                       <span
@@ -524,41 +530,41 @@ export function ActivityDetailView({ detail, units, isDemo }: ActivityDetailView
             <GradeDistributionCard buckets={gradeDistribution} />
 
             {notes.trim().length > 0 && (
-              <Card className="border-white/[0.06] bg-white/[0.018]">
+              <Card className="border-border bg-surface-subtle">
                 <CardContent className="p-4">
-                  <div className="flex items-center gap-2 text-[12px] font-semibold text-slate-200">
+                  <div className="flex items-center gap-2 text-[12px] font-semibold text-foreground">
                     <StickyNote className="size-3.5 text-primary" />
                     Notas
                   </div>
-                  <p className="mt-2 text-[12.5px] leading-relaxed break-words whitespace-pre-wrap text-slate-300">
+                  <p className="mt-2 text-[12.5px] leading-relaxed break-words whitespace-pre-wrap text-foreground/80">
                     {notes}
                   </p>
                 </CardContent>
               </Card>
             )}
 
-            <Card className="border-white/[0.06] bg-white/[0.018]">
+            <Card className="border-border bg-surface-subtle">
               <CardContent className="space-y-2 p-4 text-[11px]">
                 <div className="flex items-center justify-between gap-3">
-                  <span className="text-slate-500">Origen</span>
-                  <span className="text-slate-300">{sourceLabel}</span>
+                  <span className="text-muted-foreground">Origen</span>
+                  <span className="text-foreground/80">{sourceLabel}</span>
                 </div>
                 <div className="flex items-center justify-between gap-3">
-                  <span className="text-slate-500">Zona horaria</span>
-                  <span className="font-mono text-[10.5px] text-slate-300">
+                  <span className="text-muted-foreground">Zona horaria</span>
+                  <span className="font-mono text-[10.5px] text-foreground/80">
                     {activity.timezone ?? "No especificada"}
                   </span>
                 </div>
                 <div className="flex items-center justify-between gap-3">
-                  <span className="text-slate-500">ID de actividad</span>
-                  <span className="truncate font-mono text-[10px] text-slate-500" title={activity.id}>
+                  <span className="text-muted-foreground">ID de actividad</span>
+                  <span className="truncate font-mono text-[10px] text-muted-foreground" title={activity.id}>
                     {activity.id}
                   </span>
                 </div>
                 {streams.splits_km && streams.splits_km.length > 0 && (
                   <div className="flex items-center justify-between gap-3">
-                    <span className="text-slate-500">Puntos del stream</span>
-                    <span className="font-mono text-[10.5px] text-slate-300">
+                    <span className="text-muted-foreground">Puntos del stream</span>
+                    <span className="font-mono text-[10.5px] text-foreground/80">
                       {formatNumber(columns.t.length)}
                     </span>
                   </div>
@@ -573,7 +579,7 @@ export function ActivityDetailView({ detail, units, isDemo }: ActivityDetailView
           <SplitsCard splits={splits} units={units} />
         </div>
 
-        <p className="mt-5 text-center text-[10px] text-slate-700">
+        <p className="mt-5 text-center text-[10px] text-faint">
           OverPulse · métricas calculadas con modelo propio (GAP Minetti, splits y best efforts
           interpolados) · {isDemo ? "modo demo" : "datos privados de tu cuenta"}
         </p>

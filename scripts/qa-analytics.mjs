@@ -34,15 +34,32 @@ try {
   await page.locator("canvas").first().waitFor({ timeout: 30000 });
   await page.waitForTimeout(2200);
   results.canvases = await page.locator("canvas").count();
-  results.recordRows = await page.locator("table").first().locator("tbody tr").count();
-  results.bodyHasEf = await page.getByText("Eficiencia velocidad-FC (EF)", { exact: true }).isVisible();
-  results.bodyHasSummary = await page.getByText("Resumen mensual y anual", { exact: true }).isVisible();
+  results.efficiencyHero = await page
+    .getByText("Eficiencia velocidad-FC (EF)", { exact: true })
+    .isVisible();
+  results.bodyHasSummary = await page
+    .getByText("Resumen comparativo", { exact: true })
+    .isVisible();
   results.calendarCells = await page
     .locator('[aria-label^="Calendario de constancia"] [role="img"]')
     .count();
-  results.prSnippets = await page.locator("table").first().locator("tbody tr").evaluateAll((rows) =>
-    rows.slice(0, 7).map((row) => row.innerText.replace(/\s+/g, " ").slice(0, 110)),
-  );
+  results.summaryMonthlyRows = await page.locator("table").nth(0).locator("tbody tr").count();
+  results.summaryAnnualRows = await page.locator("table").nth(1).locator("tbody tr").count();
+  results.recordRows = await page.locator("table").nth(2).locator("tbody tr").count();
+  results.annualFirstRow = await page
+    .locator("table")
+    .nth(1)
+    .locator("tbody tr")
+    .first()
+    .innerText()
+    .catch(() => "");
+  results.prSnippets = await page
+    .locator("table")
+    .nth(2)
+    .locator("tbody tr")
+    .evaluateAll((rows) =>
+      rows.slice(0, 7).map((row) => row.innerText.replace(/\s+/g, " ").slice(0, 110)),
+    );
   await page.screenshot({ path: join(artifactDir, "analytics-full.png"), fullPage: true });
   await page.screenshot({ path: join(artifactDir, "analytics-viewport.png"), fullPage: false });
 
@@ -52,16 +69,6 @@ try {
   await page.waitForTimeout(700);
   results.afterDistanceChangeCanvas = await page.locator("canvas").count();
 
-  // Resumen anual
-  await page.getByRole("button", { name: "Anual", exact: true }).click();
-  await page.waitForTimeout(500);
-  const summaryTable = page.locator("table").last();
-  results.annualRows = await summaryTable.locator("tbody tr").count().catch(() => -1);
-  results.annualFirstRow = await summaryTable
-    .locator("tbody tr")
-    .first()
-    .innerText()
-    .catch(() => "");
   await page.screenshot({ path: join(artifactDir, "analytics-annual.png"), fullPage: false });
 } catch (error) {
   results.error = String(error);

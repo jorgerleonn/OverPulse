@@ -46,7 +46,7 @@ function ScrollBar({
     >
       <ScrollAreaPrimitive.ScrollAreaThumb
         data-slot="scroll-area-thumb"
-        className="relative flex-1 rounded-full bg-white/12"
+        className="relative flex-1 rounded-full bg-surface-subtle"
       />
     </ScrollAreaPrimitive.ScrollAreaScrollbar>
   );

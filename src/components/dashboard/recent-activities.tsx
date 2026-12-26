@@ -53,7 +53,7 @@ function HrZoneGrid({
   if (!percents) {
     return (
       <span
-        className="font-mono text-[10px] text-slate-600"
+        className="font-mono text-[10px] text-faint"
         title="Sin datos de frecuencia cardíaca"
       >
         —
@@ -81,8 +81,8 @@ function HrZoneGrid({
               opacity: percent > 0 ? 0.95 : 0.2,
             }}
           />
-          <span className="font-mono text-[8px] leading-none text-slate-500">Z{index + 1}</span>
-          <span className="font-numeric text-[9.5px] leading-none text-slate-200">
+          <span className="font-mono text-[8px] leading-none text-muted-foreground">Z{index + 1}</span>
+          <span className="font-numeric text-[9.5px] leading-none text-foreground">
             {formatNumber(percent, percent > 0 && percent < 10 ? 1 : 0)}%
           </span>
         </div>
@@ -102,7 +102,7 @@ function HrZoneInline({ percents }: { percents: HrZonePercents }) {
       title={`Zonas cardiacas · ${detail}`}
       className="mt-1.5 flex items-center gap-2"
     >
-      <span className="flex h-1.5 w-[72px] shrink-0 overflow-hidden rounded-full bg-white/[0.05] ring-1 ring-white/[0.04] ring-inset">
+      <span className="flex h-1.5 w-[72px] shrink-0 overflow-hidden rounded-full bg-surface-subtle ring-1 ring-border ring-inset">
         {percents.map((percent, index) =>
           percent > 0 ? (
             <span
@@ -115,7 +115,7 @@ function HrZoneInline({ percents }: { percents: HrZonePercents }) {
           ) : null,
         )}
       </span>
-      <span className="font-mono overflow-hidden text-[9px] tracking-tight text-ellipsis whitespace-nowrap text-slate-500">
+      <span className="font-mono overflow-hidden text-[9px] tracking-tight text-ellipsis whitespace-nowrap text-muted-foreground">
         {percents
           .map(
             (percent, index) =>
@@ -174,7 +174,7 @@ export function RecentActivitiesTable({
       {/* Filtros */}
       <div className="mb-4 flex flex-col gap-2 sm:flex-row sm:items-center">
         <div className="relative min-w-0 flex-1">
-          <Search className="pointer-events-none absolute top-1/2 left-3 size-3.5 -translate-y-1/2 text-slate-500" />
+          <Search className="pointer-events-none absolute top-1/2 left-3 size-3.5 -translate-y-1/2 text-muted-foreground" />
           <Input
             type="search"
             value={query}
@@ -207,13 +207,13 @@ export function RecentActivitiesTable({
       </div>
 
       {filtered.length === 0 ? (
-        <div className="rounded-xl border border-dashed border-white/10 bg-white/[0.015] px-5 py-10 text-center">
-          <p className="text-[13px] font-medium text-slate-300">
+        <div className="rounded-xl border border-dashed border-border bg-surface-subtle px-5 py-10 text-center">
+          <p className="text-[13px] font-medium text-foreground/80">
             {activities.length === 0
               ? "Sin actividades en este periodo"
               : "Ninguna actividad coincide con el filtro"}
           </p>
-          <p className="mt-1 text-[11.5px] leading-relaxed text-slate-500">
+          <p className="mt-1 text-[11.5px] leading-relaxed text-muted-foreground">
             {activities.length === 0
               ? "Prueba a ampliar el periodo o importa nuevos archivos FIT."
               : "Prueba con otro término de búsqueda o cambia el deporte."}
@@ -227,10 +227,10 @@ export function RecentActivitiesTable({
       ) : (
         <>
           {/* Tabla escritorio */}
-          <div className="hidden overflow-hidden rounded-xl border border-white/[0.06] md:block">
+          <div className="hidden overflow-hidden rounded-xl border border-border md:block">
             <div className="max-h-[500px] overflow-auto">
               <Table className="min-w-[920px]">
-                <TableHeader className="sticky top-0 z-10 bg-[#0c121a] shadow-[0_1px_0_rgba(255,255,255,0.06)]">
+                <TableHeader className="sticky top-0 z-10 bg-card shadow-[0_1px_0_rgba(255,255,255,0.06)]">
                   <TableRow className="border-0 hover:bg-transparent">
                     <TableHead className="px-4">Fecha</TableHead>
                     <TableHead>Actividad</TableHead>
@@ -248,15 +248,15 @@ export function RecentActivitiesTable({
                   {filtered.map((activity) => {
                     const isTrail = activity.sport_type === "trail_running";
                     return (
-                      <TableRow key={activity.id} className="group border-white/[0.045]">
-                        <TableCell className="px-4 text-[11.5px] whitespace-nowrap text-slate-400">
+                      <TableRow key={activity.id} className="group border-border">
+                        <TableCell className="px-4 text-[11.5px] whitespace-nowrap text-muted-foreground">
                           {formatDateShort(activity.started_at)}
                         </TableCell>
                         <TableCell className="max-w-[420px]">
                           <div className="flex items-center gap-2">
                             <Link
                               href={`/activities/${activity.id}`}
-                              className="truncate text-[13px] font-medium text-slate-100 transition-colors outline-none hover:text-[#ffb38a] focus-visible:underline"
+                              className="truncate text-[13px] font-medium text-foreground transition-colors outline-none hover:text-primary focus-visible:underline"
                               title={activity.name}
                             >
                               {activity.name}
@@ -270,35 +270,35 @@ export function RecentActivitiesTable({
                           {hrZonePercentsByActivity[activity.id] ? (
                             <HrZoneInline percents={hrZonePercentsByActivity[activity.id]} />
                           ) : (
-                            <p className="mt-1 font-mono text-[9px] text-slate-600">Sin datos de FC</p>
+                            <p className="mt-1 font-mono text-[9px] text-faint">Sin datos de FC</p>
                           )}
                         </TableCell>
-                        <TableCell className="font-numeric text-right text-[12.5px] text-slate-100">
+                        <TableCell className="font-numeric text-right text-[12.5px] text-foreground">
                           {formatDistance(activity.distance_m, units)}
                         </TableCell>
-                        <TableCell className="font-numeric text-right text-[12.5px] text-slate-300">
+                        <TableCell className="font-numeric text-right text-[12.5px] text-foreground/80">
                           {formatClock(activity.moving_time_s)}
                         </TableCell>
-                        <TableCell className="font-numeric text-right text-[12.5px] text-slate-100">
+                        <TableCell className="font-numeric text-right text-[12.5px] text-foreground">
                           {formatPace(activity.avg_pace_s_km, units, false)}
                         </TableCell>
-                        <TableCell className="font-numeric text-right text-[12.5px] text-cyan-300/85">
+                        <TableCell className="font-numeric text-right text-[12.5px] text-info">
                           {formatPace(activity.avg_gap_s_km, units, false)}
                         </TableCell>
-                        <TableCell className="font-numeric text-right text-[12.5px] text-slate-300">
+                        <TableCell className="font-numeric text-right text-[12.5px] text-foreground/80">
                           {formatElevation(activity.elevation_gain_m)}
                         </TableCell>
-                        <TableCell className="font-numeric text-right text-[12.5px] text-slate-300">
+                        <TableCell className="font-numeric text-right text-[12.5px] text-foreground/80">
                           {activity.avg_hr !== null ? Math.round(activity.avg_hr) : "—"}
                         </TableCell>
-                        <TableCell className="font-numeric text-right text-[12.5px] text-slate-300">
+                        <TableCell className="font-numeric text-right text-[12.5px] text-foreground/80">
                           {formatNumber(activity.rtss, 0)}
                         </TableCell>
                         <TableCell className="px-4 text-right">
                           <Link
                             href={`/activities/${activity.id}`}
                             aria-label={`Abrir detalle de ${activity.name}`}
-                            className="inline-flex size-7 items-center justify-center rounded-md text-slate-600 transition-colors group-hover:bg-white/[0.05] group-hover:text-[#ffb38a] focus-visible:ring-2 focus-visible:ring-ring/40 focus-visible:outline-none"
+                            className="inline-flex size-7 items-center justify-center rounded-md text-faint transition-colors group-hover:bg-surface-hover group-hover:text-primary focus-visible:ring-2 focus-visible:ring-ring/40 focus-visible:outline-none"
                           >
                             <ChevronRight className="size-4" />
                           </Link>
@@ -318,17 +318,17 @@ export function RecentActivitiesTable({
                 <Link
                   href={`/activities/${activity.id}`}
                   className={cn(
-                    "block rounded-xl border border-white/[0.06] bg-white/[0.02] p-3.5 transition-colors hover:border-primary/30 hover:bg-primary/[0.035]",
+                    "block rounded-xl border border-border bg-surface-subtle p-3.5 transition-colors hover:border-primary/30 hover:bg-primary/[0.035]",
                   )}
                 >
                   <div className="flex items-start justify-between gap-3">
                     <div className="min-w-0">
-                      <p className="truncate text-[13px] font-medium text-slate-100">{activity.name}</p>
-                      <p className="mt-0.5 text-[10.5px] text-slate-500">
+                      <p className="truncate text-[13px] font-medium text-foreground">{activity.name}</p>
+                      <p className="mt-0.5 text-[10.5px] text-muted-foreground">
                         {formatDateShort(activity.started_at)} · {sportLabel(activity.sport_type)}
                       </p>
                     </div>
-                    <ChevronRight className="mt-0.5 size-4 shrink-0 text-slate-600" />
+                    <ChevronRight className="mt-0.5 size-4 shrink-0 text-faint" />
                   </div>
                   <div className="mt-3 grid grid-cols-4 gap-2 text-center">
                     {[
@@ -337,20 +337,20 @@ export function RecentActivitiesTable({
                       { label: "Ritmo", value: formatPace(activity.avg_pace_s_km, units, false) },
                       { label: "GAP", value: formatPace(activity.avg_gap_s_km, units, false) },
                     ].map((item) => (
-                      <div key={item.label} className="rounded-lg bg-black/20 px-1 py-1.5">
-                        <p className="text-[9px] tracking-wider text-slate-500 uppercase">{item.label}</p>
-                        <p className="font-numeric mt-0.5 truncate text-[11.5px] text-slate-200">
+                      <div key={item.label} className="rounded-lg bg-surface-subtle px-1 py-1.5">
+                        <p className="text-[9px] tracking-wider text-muted-foreground uppercase">{item.label}</p>
+                        <p className="font-numeric mt-0.5 truncate text-[11.5px] text-foreground">
                           {item.value}
                         </p>
                       </div>
                     ))}
                   </div>
-                  <div className="mt-2.5 rounded-lg border border-white/[0.05] bg-black/15 px-2.5 py-2">
+                  <div className="mt-2.5 rounded-lg border border-border bg-surface-subtle px-2.5 py-2">
                     <div className="flex items-center justify-between gap-2">
-                      <span className="font-mono text-[8.5px] tracking-[0.14em] text-slate-500 uppercase">
+                      <span className="font-mono text-[8.5px] tracking-[0.14em] text-muted-foreground uppercase">
                         Zonas cardiacas
                       </span>
-                      <span className="font-mono text-[8.5px] text-slate-600">
+                      <span className="font-mono text-[8.5px] text-faint">
                         % del tiempo con pulso
                       </span>
                     </div>
@@ -361,7 +361,7 @@ export function RecentActivitiesTable({
                           className="w-full"
                         />
                       ) : (
-                        <span className="font-mono text-[9.5px] text-slate-600">
+                        <span className="font-mono text-[9.5px] text-faint">
                           Sin datos de frecuencia cardíaca
                         </span>
                       )}
@@ -372,9 +372,9 @@ export function RecentActivitiesTable({
             ))}
           </ul>
 
-          <p className="mt-3 text-[10.5px] text-slate-600">
-            Mostrando <span className="font-numeric text-slate-400">{filtered.length}</span> de{" "}
-            <span className="font-numeric text-slate-400">{activities.length}</span> actividades del
+          <p className="mt-3 text-[10.5px] text-faint">
+            Mostrando <span className="font-numeric text-muted-foreground">{filtered.length}</span> de{" "}
+            <span className="font-numeric text-muted-foreground">{activities.length}</span> actividades del
             periodo. Pulsa una actividad para abrir su telemetría completa.
           </p>
         </>

@@ -7,6 +7,21 @@
 
 export const DEFAULT_MAP_STYLE_URL =
   "https://basemaps.cartocdn.com/gl/dark-matter-gl-style/style.json";
+export const DEFAULT_LIGHT_MAP_STYLE_URL =
+  "https://basemaps.cartocdn.com/gl/positron-gl-style/style.json";
+
+/**
+ * Estilo del mapa según el tema. Si hay una URL personalizada distinta del
+ * estilo oscuro por defecto, se respeta en ambos temas.
+ */
+export function resolveMapStyleUrl(
+  theme: "light" | "dark",
+  configuredUrl?: string,
+): string {
+  const value = isUsable(configuredUrl) ? configuredUrl.trim() : "";
+  if (value && value !== DEFAULT_MAP_STYLE_URL) return value;
+  return theme === "light" ? DEFAULT_LIGHT_MAP_STYLE_URL : DEFAULT_MAP_STYLE_URL;
+}
 
 function isUsable(value: string | undefined): value is string {
   if (!value) return false;

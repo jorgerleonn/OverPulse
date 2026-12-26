@@ -4,89 +4,61 @@ import * as React from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import {
-  BarChart3,
-  ChevronRight,
-  Flame,
-  LayoutDashboard,
   LogOut,
   Menu,
-  Map as MapIcon,
+  Moon,
+  Palette,
   Settings,
-  UploadCloud,
+  Sun,
   X,
 } from "lucide-react";
 import { toast } from "sonner";
 import { OverPulseMark } from "@/components/brand/overpulse-mark";
-import type { Viewer } from "@/lib/auth";
-import { cn } from "@/lib/utils";
+import { useTheme } from "@/components/theme/theme-provider";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuRadioGroup,
+  DropdownMenuRadioItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import type { Viewer } from "@/lib/auth";
+import { ACCENT_OPTIONS, normalizeAccent } from "@/lib/theme";
+import { cn } from "@/lib/utils";
 
 interface NavItem {
   href: string;
   label: string;
-  shortLabel: string;
-  icon: React.ComponentType<{ className?: string }>;
-  description: string;
 }
 
 const NAV_ITEMS: NavItem[] = [
-  {
-    href: "/",
-    label: "Panel",
-    shortLabel: "Panel",
-    icon: LayoutDashboard,
-    description: "Resumen y forma",
-  },
-  {
-    href: "/import",
-    label: "Importar",
-    shortLabel: "Importar",
-    icon: UploadCloud,
-    description: "FIT, ZIP y Strava",
-  },
-  {
-    href: "/heatmap",
-    label: "Mapa de calor",
-    shortLabel: "Mapa",
-    icon: MapIcon,
-    description: "Rutas y densidad",
-  },
-  {
-    href: "/analytics",
-    label: "Progreso",
-    shortLabel: "Progreso",
-    icon: BarChart3,
-    description: "Récords y evolución",
-  },
-  {
-    href: "/settings",
-    label: "Ajustes",
-    shortLabel: "Ajustes",
-    icon: Settings,
-    description: "Zonas y modelo",
-  },
+  { href: "/", label: "Panel" },
+  { href: "/analytics", label: "Progreso" },
+  { href: "/heatmap", label: "Mapa de calor" },
+  { href: "/import", label: "Importar" },
 ];
 
 function isItemActive(pathname: string, href: string): boolean {
-  if (href === "/") {
-    return pathname === "/" || pathname.startsWith("/activities");
-  }
+  if (href === "/") return pathname === "/" || pathname.startsWith("/activities");
   return pathname === href || pathname.startsWith(`${href}/`);
 }
 
-function Brand({ compact = false }: { compact?: boolean }) {
+function Brand() {
   return (
-    <Link href="/" className="group flex items-center gap-2.5 outline-none">
-      <OverPulseMark className="size-9 transition-transform group-hover:scale-[1.03]" />
-      {!compact && (
-        <span className="flex flex-col leading-none">
-          <span className="text-[15px] font-bold tracking-[0.16em] text-white">OVERPULSE</span>
-          <span className="mt-1 font-mono text-[9px] tracking-[0.24em] text-muted-foreground">
-            RUN TELEMETRY
-          </span>
-        </span>
-      )}
+    <Link
+      href="/"
+      className="flex shrink-0 items-center gap-2.5 rounded-md outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
+      aria-label="OverPulse · Panel"
+    >
+      <OverPulseMark className="size-8" />
+      <span className="text-[13px] leading-none font-bold tracking-[0.16em] text-foreground">
+        OVERPULSE
+      </span>
     </Link>
   );
 }
@@ -101,10 +73,9 @@ function NavLinks({
   className?: string;
 }) {
   return (
-    <nav className={cn("flex flex-col gap-1", className)} aria-label="Navegación principal">
+    <nav className={cn("items-center gap-0.5", className)} aria-label="Navegación principal">
       {NAV_ITEMS.map((item) => {
         const active = isItemActive(pathname, item.href);
-        const Icon = item.icon;
         return (
           <Link
             key={item.href}
@@ -112,37 +83,76 @@ function NavLinks({
             onClick={onNavigate}
             aria-current={active ? "page" : undefined}
             className={cn(
-              "group relative flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm transition-all outline-none focus-visible:ring-2 focus-visible:ring-ring/50",
+              "rounded-md px-3 py-1.5 text-[13px] font-medium whitespace-nowrap transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring/50",
               active
-                ? "bg-white/[0.065] text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.05)]"
-                : "text-slate-400 hover:bg-white/[0.035] hover:text-slate-100",
+                ? "bg-primary/10 text-primary"
+                : "text-muted-foreground hover:bg-surface-subtle hover:text-foreground",
             )}
           >
-            {active && (
-              <span className="absolute top-1/2 left-0 h-5 w-[3px] -translate-y-1/2 rounded-r-full bg-primary shadow-[0_0_14px_rgba(252,82,0,0.9)]" />
-            )}
-            <Icon
-              className={cn(
-                "size-[18px] shrink-0 transition-colors",
-                active ? "text-primary" : "text-slate-500 group-hover:text-slate-200",
-              )}
-            />
-            <span className="flex min-w-0 flex-1 flex-col">
-              <span className="font-medium leading-tight">{item.label}</span>
-              <span
-                className={cn(
-                  "mt-0.5 truncate text-[10px] leading-tight",
-                  active ? "text-slate-400" : "text-slate-600",
-                )}
-              >
-                {item.description}
-              </span>
-            </span>
-            {active && <ChevronRight className="size-3.5 text-primary/80" />}
+            {item.label}
           </Link>
         );
       })}
     </nav>
+  );
+}
+
+function ThemeToggle() {
+  const { theme, toggleTheme } = useTheme();
+  const next = theme === "dark" ? "claro" : "oscuro";
+  return (
+    <Button
+      type="button"
+      variant="ghost"
+      size="icon-sm"
+      onClick={toggleTheme}
+      aria-label={`Cambiar a modo ${next}`}
+      title={`Cambiar a modo ${next}`}
+    >
+      {theme === "dark" ? <Sun className="size-4" /> : <Moon className="size-4" />}
+    </Button>
+  );
+}
+
+function AccentPicker() {
+  const { accent, accentOption, setAccent, theme } = useTheme();
+  return (
+    <DropdownMenu>
+      <DropdownMenuTrigger asChild>
+        <Button
+          type="button"
+          variant="ghost"
+          size="icon-sm"
+          aria-label={`Color de acento: ${accentOption.label}`}
+          title={`Color de acento: ${accentOption.label}`}
+        >
+          <span className="relative inline-flex items-center justify-center">
+            <Palette className="size-4" />
+            <span
+              className="absolute -right-1 -bottom-1 size-2 rounded-full ring-2 ring-background"
+              style={{ backgroundColor: theme === "dark" ? accentOption.dark : accentOption.light }}
+            />
+          </span>
+        </Button>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="end" className="w-52">
+        <DropdownMenuLabel>Color de acento</DropdownMenuLabel>
+        <DropdownMenuRadioGroup
+          value={accent}
+          onValueChange={(value) => setAccent(normalizeAccent(value))}
+        >
+          {ACCENT_OPTIONS.map((option) => (
+            <DropdownMenuRadioItem key={option.id} value={option.id} className="gap-2">
+              <span
+                className="size-3 rounded-full ring-1 ring-border"
+                style={{ backgroundColor: theme === "dark" ? option.dark : option.light }}
+              />
+              {option.label}
+            </DropdownMenuRadioItem>
+          ))}
+        </DropdownMenuRadioGroup>
+      </DropdownMenuContent>
+    </DropdownMenu>
   );
 }
 
@@ -170,171 +180,123 @@ function useSignOut() {
   return { signOut, pending };
 }
 
-function SidebarFooter({ viewer }: { viewer: Viewer }) {
+function ProfileMenu({ viewer }: { viewer: Viewer }) {
   const { signOut, pending } = useSignOut();
   const initial = (viewer.displayName || viewer.email || "R").slice(0, 1).toUpperCase();
 
   return (
-    <div className="mt-auto flex flex-col gap-3">
-      {viewer.isDemo ? (
-        <div className="rounded-xl border border-amber-400/20 bg-amber-400/[0.055] p-3">
-          <div className="flex items-center gap-2 text-[11px] font-semibold tracking-wide text-amber-200">
-            <Flame className="size-3.5" />
-            MODO DEMO
-          </div>
-          <p className="mt-1.5 text-[11px] leading-relaxed text-amber-100/60">
-            Datos sintéticos. Define{" "}
-            <code className="font-mono text-amber-100/80">DATABASE_URL</code> en{" "}
-            <code className="font-mono text-amber-100/80">.env.local</code> para guardar tus
-            actividades en tu servidor.
-          </p>
-          <Link
-            href="/login"
-            className="mt-2 inline-flex items-center gap-1 text-[11px] font-medium text-amber-200 underline-offset-4 hover:underline"
-          >
-            Ver configuración <ChevronRight className="size-3" />
-          </Link>
-        </div>
-      ) : (
-        <div className="flex items-center gap-1.5 px-1 text-[10px] text-emerald-300/80">
-          <span className="relative flex size-1.5">
-            <span className="absolute inline-flex size-full animate-ping rounded-full bg-emerald-400 opacity-60" />
-            <span className="relative inline-flex size-1.5 rounded-full bg-emerald-400" />
-          </span>
-          PostgreSQL propio · sesión activa
-        </div>
-      )}
-
-      <div className="flex items-center gap-2.5 rounded-xl border border-border/70 bg-white/[0.025] p-2.5">
-        <div className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-gradient-to-br from-slate-700 to-slate-900 text-xs font-bold text-white ring-1 ring-white/10">
+    <DropdownMenu>
+      <DropdownMenuTrigger asChild>
+        <button
+          type="button"
+          aria-label="Cuenta y perfil"
+          className="inline-flex size-8 items-center justify-center rounded-full bg-surface-subtle text-xs font-semibold text-foreground ring-1 ring-border transition-colors outline-none hover:bg-surface-hover focus-visible:ring-2 focus-visible:ring-primary/40"
+        >
           {initial}
-        </div>
-        <div className="min-w-0 flex-1">
-          <p className="truncate text-xs font-medium text-slate-200">
+        </button>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="end" className="w-60">
+        <DropdownMenuLabel className="normal-case tracking-normal">
+          <span className="block truncate text-xs font-semibold text-foreground">
             {viewer.displayName || (viewer.isDemo ? "Corredor demo" : "Atleta")}
-          </p>
-          <p className="truncate text-[10px] text-muted-foreground">{viewer.email ?? "—"}</p>
-        </div>
-        {!viewer.isDemo && (
-          <Button
-            variant="ghost"
-            size="icon-sm"
-            onClick={signOut}
-            disabled={pending}
-            aria-label="Cerrar sesión"
-            title="Cerrar sesión"
-          >
-            <LogOut className="size-3.5" />
-          </Button>
+          </span>
+          <span className="mt-0.5 block truncate text-[11px] font-normal text-muted-foreground">
+            {viewer.email ?? "—"}
+          </span>
+        </DropdownMenuLabel>
+        <DropdownMenuSeparator />
+        <DropdownMenuItem asChild>
+          <Link href="/settings" className="flex cursor-pointer items-center gap-2">
+            <Settings className="size-4" /> Ajustes
+          </Link>
+        </DropdownMenuItem>
+        {viewer.isDemo ? (
+          <DropdownMenuItem asChild>
+            <Link href="/login" className="flex cursor-pointer items-center gap-2">
+              <span className="size-4 rounded-full bg-warning/70" /> Configurar base de datos
+            </Link>
+          </DropdownMenuItem>
+        ) : (
+          <>
+            <DropdownMenuSeparator />
+            <DropdownMenuItem
+              variant="destructive"
+              onSelect={(event) => {
+                event.preventDefault();
+                void signOut();
+              }}
+              disabled={pending}
+            >
+              <LogOut className="size-4" /> {pending ? "Cerrando sesión…" : "Cerrar sesión"}
+            </DropdownMenuItem>
+          </>
         )}
-      </div>
-    </div>
+      </DropdownMenuContent>
+    </DropdownMenu>
   );
 }
 
 export function AppShell({ viewer, children }: { viewer: Viewer; children: React.ReactNode }) {
   const pathname = usePathname();
   const [mobileOpen, setMobileOpen] = React.useState(false);
-
-  // Cierra el drawer móvil al pulsar cualquier enlace.
   const handleNavigate = React.useCallback(() => setMobileOpen(false), []);
 
   return (
     <div className="min-h-dvh bg-background">
-      {/* Sidebar de escritorio */}
-      <aside className="fixed inset-y-0 left-0 z-40 hidden w-60 flex-col border-r border-white/[0.055] bg-[#080b10]/95 px-4 py-5 backdrop-blur-xl lg:flex">
-        <div className="px-1.5">
+      <header className="fixed inset-x-0 top-0 z-40 border-b border-border bg-background/90 backdrop-blur-md">
+        <div className="mx-auto flex h-14 w-full max-w-[1480px] items-center justify-between gap-3 px-4 sm:px-6 md:h-16 lg:px-8">
           <Brand />
-        </div>
-        <div className="mt-8 flex-1 overflow-y-auto">
-          <p className="mb-2 px-3 font-mono text-[9px] tracking-[0.22em] text-slate-600 uppercase">
-            Navegación
-          </p>
-          <NavLinks pathname={pathname} />
-        </div>
-        <SidebarFooter viewer={viewer} />
-      </aside>
+          <NavLinks pathname={pathname} className="hidden md:flex" />
 
-      {/* Topbar móvil */}
-      <header className="fixed inset-x-0 top-0 z-40 flex h-14 items-center justify-between border-b border-white/[0.06] bg-[#080b10]/90 px-4 backdrop-blur-xl lg:hidden">
-        <Brand />
-        <div className="flex items-center gap-2">
-          {viewer.isDemo && (
-            <Badge variant="warning" className="hidden sm:inline-flex">
-              Demo
-            </Badge>
-          )}
-          <Button
-            variant="ghost"
-            size="icon"
-            aria-label="Abrir menú"
-            onClick={() => setMobileOpen(true)}
-          >
-            <Menu className="size-5" />
-          </Button>
+          <div className="flex items-center gap-1">
+            {viewer.isDemo && (
+              <Badge variant="warning" className="mr-1 hidden sm:inline-flex">
+                Demo
+              </Badge>
+            )}
+            <ThemeToggle />
+            <AccentPicker />
+            <Button
+              asChild
+              variant="ghost"
+              size="icon-sm"
+              className="hidden sm:inline-flex"
+            >
+              <Link href="/settings" aria-label="Ajustes" title="Ajustes">
+                <Settings className="size-4" />
+              </Link>
+            </Button>
+            <ProfileMenu viewer={viewer} />
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon-sm"
+              className="md:hidden"
+              aria-label={mobileOpen ? "Cerrar menú" : "Abrir menú"}
+              aria-expanded={mobileOpen}
+              onClick={() => setMobileOpen((value) => !value)}
+            >
+              {mobileOpen ? <X className="size-4" /> : <Menu className="size-4" />}
+            </Button>
+          </div>
         </div>
+
+        {/* Navegación móvil desplegable: enlaces simples en una línea */}
+        {mobileOpen && (
+          <nav
+            className="border-t border-border bg-background px-3 py-2 md:hidden"
+            aria-label="Navegación móvil"
+          >
+            <NavLinks
+              pathname={pathname}
+              onNavigate={handleNavigate}
+              className="flex flex-col items-stretch gap-0.5"
+            />
+          </nav>
+        )}
       </header>
 
-      {/* Drawer móvil */}
-      {mobileOpen && (
-        <div className="fixed inset-0 z-50 lg:hidden" role="dialog" aria-modal="true">
-          <button
-            type="button"
-            className="absolute inset-0 bg-black/70 backdrop-blur-sm"
-            aria-label="Cerrar menú"
-            onClick={() => setMobileOpen(false)}
-          />
-          <aside className="absolute inset-y-0 left-0 flex w-72 max-w-[84vw] animate-[op-slide-in_220ms_cubic-bezier(0.22,1,0.36,1)] flex-col border-r border-white/10 bg-[#090d13] px-4 py-5 shadow-2xl">
-            <div className="flex items-center justify-between">
-              <Brand />
-              <Button
-                variant="ghost"
-                size="icon-sm"
-                aria-label="Cerrar menú"
-                onClick={() => setMobileOpen(false)}
-              >
-                <X className="size-4" />
-              </Button>
-            </div>
-            <div className="mt-7 flex-1 overflow-y-auto">
-              <NavLinks pathname={pathname} onNavigate={handleNavigate} />
-            </div>
-            <SidebarFooter viewer={viewer} />
-          </aside>
-        </div>
-      )}
-
-      {/* Contenido */}
-      <div className="flex min-h-dvh flex-col pb-[68px] lg:pl-60 lg:pb-0">
-        <main className="flex min-h-0 flex-1 flex-col pt-14 lg:pt-0">{children}</main>
-      </div>
-
-      {/* Navegación inferior móvil */}
-      <nav
-        aria-label="Navegación rápida"
-        className="fixed inset-x-0 bottom-0 z-40 grid h-[64px] grid-cols-5 border-t border-white/[0.07] bg-[#080b10]/95 px-1 pb-[env(safe-area-inset-bottom)] backdrop-blur-xl lg:hidden"
-      >
-        {NAV_ITEMS.map((item) => {
-          const active = isItemActive(pathname, item.href);
-          const Icon = item.icon;
-          return (
-            <Link
-              key={item.href}
-              href={item.href}
-              className={cn(
-                "relative flex flex-col items-center justify-center gap-1 text-[10px] font-medium transition-colors",
-                active ? "text-primary" : "text-slate-500 hover:text-slate-300",
-              )}
-            >
-              {active && (
-                <span className="absolute top-0 h-[2px] w-7 rounded-b-full bg-primary shadow-[0_0_12px_rgba(252,82,0,0.9)]" />
-              )}
-              <Icon className="size-[19px]" />
-              {item.shortLabel}
-            </Link>
-          );
-        })}
-      </nav>
+      <main className="flex min-h-0 flex-1 flex-col pt-14 md:pt-16">{children}</main>
     </div>
   );
 }

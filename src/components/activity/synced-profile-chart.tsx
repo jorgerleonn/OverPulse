@@ -3,6 +3,7 @@
 import * as React from "react";
 import type { EChartsOption } from "echarts";
 import { Chart, type EChartInstance } from "@/components/charts/chart";
+import { useChartTokens } from "@/components/theme/theme-provider";
 import { lowerBound } from "@/lib/analytics/math";
 import type { StreamColumns } from "@/lib/analytics/types";
 import {
@@ -12,6 +13,12 @@ import {
   formatPace,
   formatPercentSigned,
 } from "@/lib/format";
+import {
+  CHART_FONT_FAMILY,
+  CHART_MONO_FONT_FAMILY,
+  hexToRgba,
+  type ChartTokens,
+} from "@/lib/theme";
 
 export interface ChartHoverState {
   index: number | null;
@@ -46,19 +53,6 @@ interface ProfileData {
   hasData: boolean;
   maxKm: number;
 }
-
-const TITLE_STYLE = {
-  color: "#7b8a9e",
-  fontSize: 10,
-  fontWeight: 600,
-  fontFamily: "ui-monospace, SFMono-Regular, Menlo, Consolas, monospace",
-} as const;
-
-const AXIS_LABEL_STYLE = {
-  color: "#64748b",
-  fontSize: 9,
-  fontFamily: "ui-monospace, SFMono-Regular, Menlo, Consolas, monospace",
-} as const;
 
 function buildProfileData(columns: StreamColumns): ProfileData {
   const n = columns.t?.length ?? 0;
@@ -113,7 +107,7 @@ function buildProfileData(columns: StreamColumns): ProfileData {
   };
 }
 
-function tooltipHtml(data: ProfileData, index: number): string {
+function tooltipHtml(data: ProfileData, index: number, tokens: ChartTokens): string {
   if (index < 0 || index >= data.t.length) return "";
   const altitude = data.altSmooth[index] ?? data.alt[index] ?? null;
   const speed = data.vel[index] ?? 0;
@@ -125,34 +119,49 @@ function tooltipHtml(data: ProfileData, index: number): string {
   const grade = data.grade[index] ?? 0;
 
   const rows: Array<[string, string, string]> = [
-    ["Tiempo", formatClock(data.t[index]), "#e2e8f0"],
-    ["Altitud", formatElevation(altitude), "#facc15"],
-    ["Pendiente", formatPercentSigned(grade * 100, 1), "#fb923c"],
-    ["Ritmo", formatPace(pace, "km", true), "#ff8a4c"],
-    ["GAP", formatPace(gap, "km", true), "#22d3ee"],
-    ["FC", hr !== null ? `${Math.round(hr)} ppm` : "—", "#f87171"],
-    ["Cadencia", cad !== null ? `${Math.round(cad)} spm` : "—", "#c084fc"],
-    ["Potencia", pwr !== null ? `${Math.round(pwr)} W` : "—", "#fbbf24"],
+    ["Tiempo", formatClock(data.t[index]), tokens.textStrong],
+    ["Altitud", formatElevation(altitude), tokens.warning],
+    ["Pendiente", formatPercentSigned(grade * 100, 1), tokens.warning],
+    ["Ritmo", formatPace(pace, "km", true), tokens.accent],
+    ["GAP", formatPace(gap, "km", true), tokens.info],
+    ["FC", hr !== null ? `${Math.round(hr)} ppm` : "—", tokens.negative],
+    ["Cadencia", cad !== null ? `${Math.round(cad)} spm` : "—", tokens.violet],
+    ["Potencia", pwr !== null ? `${Math.round(pwr)} W` : "—", tokens.warning],
   ];
+
+  const divider = tokens.mode === "dark" ? "rgba(255,255,255,0.08)" : "#e7ebf0";
 
   return `
     <div class="op-tooltip" style="min-width:196px">
-      <div style="display:flex;justify-content:space-between;gap:16px;padding-bottom:6px;margin-bottom:6px;border-bottom:1px solid rgba(255,255,255,0.08)">
-        <span style="font-size:9px;letter-spacing:0.16em;text-transform:uppercase;color:#7b8a9e">Distancia</span>
-        <span style="font-family:ui-monospace,monospace;font-size:11px;color:#fff">${formatDistance(data.dist[index], "km")}</span>
+      <div style="display:flex;justify-content:space-between;gap:16px;padding-bottom:6px;margin-bottom:6px;border-bottom:1px solid ${divider}">
+        <span style="font-size:9px;letter-spacing:0.14em;text-transform:uppercase;color:${tokens.muted}">Distancia</span>
+        <span style="font-family:${CHART_MONO_FONT_FAMILY};font-size:11px;color:${tokens.textStrong}">${formatDistance(data.dist[index], "km")}</span>
       </div>
       <div style="display:grid;grid-template-columns:auto auto;gap:3px 14px;font-size:11px">
         ${rows
           .map(
             ([label, value, color]) =>
-              `<span style="color:#7b8a9e">${label}</span><span style="text-align:right;font-family:ui-monospace,monospace;color:${color}">${value}</span>`,
+              `<span style="color:${tokens.muted}">${label}</span><span style="text-align:right;font-family:${CHART_MONO_FONT_FAMILY};color:${color}">${value}</span>`,
           )
           .join("")}
       </div>
     </div>`;
 }
 
-function buildOption(data: ProfileData): EChartsOption {
+function buildOption(data: ProfileData, tokens: ChartTokens): EChartsOption {
+  const titleStyle = {
+    color: tokens.muted,
+    fontSize: 10,
+    fontWeight: 600,
+    fontFamily: CHART_MONO_FONT_FAMILY,
+  } as const;
+  const axisLabelStyle = {
+    color: tokens.text,
+    fontSize: 10,
+    fontFamily: CHART_MONO_FONT_FAMILY,
+  } as const;
+  const pointerColor = tokens.mode === "dark" ? "rgba(255,255,255,0.26)" : "rgba(16,24,40,0.24)";
+
   const xAxes = [0, 1, 2, 3].map((gridIndex) => ({
     type: "value" as const,
     gridIndex,
@@ -161,13 +170,13 @@ function buildOption(data: ProfileData): EChartsOption {
     boundaryGap: false,
     axisLine: {
       show: gridIndex === 3,
-      lineStyle: { color: "rgba(148,163,184,0.22)" },
+      lineStyle: { color: tokens.axis },
     },
     axisTick: { show: false },
     axisLabel:
       gridIndex === 3
         ? {
-            ...AXIS_LABEL_STYLE,
+            ...axisLabelStyle,
             margin: 10,
             formatter: (value: number) => `${Number(value).toFixed(1)} km`,
           }
@@ -176,7 +185,7 @@ function buildOption(data: ProfileData): EChartsOption {
     axisPointer: {
       show: true,
       snap: true,
-      lineStyle: { color: "rgba(255,255,255,0.28)", width: 1, type: "solid" as const },
+      lineStyle: { color: pointerColor, width: 1, type: "solid" as const },
       label: { show: false },
     },
   }));
@@ -184,20 +193,20 @@ function buildOption(data: ProfileData): EChartsOption {
   const yBase = {
     axisLine: { show: false },
     axisTick: { show: false },
-    axisLabel: { ...AXIS_LABEL_STYLE, margin: 8 },
-    splitLine: { lineStyle: { color: "rgba(255,255,255,0.055)" } },
+    axisLabel: { ...axisLabelStyle, margin: 8 },
+    splitLine: { lineStyle: { color: tokens.grid } },
     splitNumber: 2,
     scale: true,
   };
 
   const option = {
     animation: false,
-    textStyle: { fontFamily: "Inter, Segoe UI, system-ui, sans-serif" },
+    textStyle: { fontFamily: CHART_FONT_FAMILY },
     title: [
-      { text: "ELEVACIÓN · m", left: 12, top: 8, textStyle: TITLE_STYLE },
-      { text: "RITMO Y GAP · /km", left: 12, top: 118, textStyle: TITLE_STYLE },
-      { text: "FRECUENCIA CARDÍACA · ppm", left: 12, top: 222, textStyle: TITLE_STYLE },
-      { text: "CADENCIA · spm", left: 12, top: 314, textStyle: TITLE_STYLE },
+      { text: "ELEVACIÓN · m", left: 12, top: 8, textStyle: titleStyle },
+      { text: "RITMO Y GAP · /km", left: 12, top: 118, textStyle: titleStyle },
+      { text: "FRECUENCIA CARDÍACA · ppm", left: 12, top: 222, textStyle: titleStyle },
+      { text: "CADENCIA · spm", left: 12, top: 314, textStyle: titleStyle },
     ],
     grid: [
       { left: 54, right: 16, top: 32, height: 78 },
@@ -207,7 +216,7 @@ function buildOption(data: ProfileData): EChartsOption {
     ],
     axisPointer: {
       link: [{ xAxisIndex: "all" }],
-      lineStyle: { color: "rgba(255,255,255,0.28)", width: 1, type: "solid" },
+      lineStyle: { color: pointerColor, width: 1, type: "solid" },
     },
     tooltip: {
       trigger: "axis",
@@ -220,7 +229,7 @@ function buildOption(data: ProfileData): EChartsOption {
       axisPointer: {
         type: "line",
         snap: true,
-        lineStyle: { color: "rgba(255,255,255,0.28)", width: 1, type: "solid" },
+        lineStyle: { color: pointerColor, width: 1, type: "solid" },
         label: { show: false },
       },
       formatter: (params: unknown) => {
@@ -231,10 +240,13 @@ function buildOption(data: ProfileData): EChartsOption {
           const targetM = Number(first.axisValue) * 1000;
           if (Number.isFinite(targetM)) {
             const hi = lowerBound(data.dist, targetM);
-            index = Math.max(0, Math.min(data.t.length - 1, hi >= data.t.length ? data.t.length - 1 : hi));
+            index = Math.max(
+              0,
+              Math.min(data.t.length - 1, hi >= data.t.length ? data.t.length - 1 : hi),
+            );
           }
         }
-        return tooltipHtml(data, index);
+        return tooltipHtml(data, index, tokens);
       },
     },
     xAxis: xAxes,
@@ -248,7 +260,10 @@ function buildOption(data: ProfileData): EChartsOption {
         ...yBase,
         gridIndex: 1,
         inverse: true,
-        axisLabel: { ...yBase.axisLabel, formatter: (value: number) => formatClock(value) },
+        axisLabel: {
+          ...yBase.axisLabel,
+          formatter: (value: number) => formatClock(value),
+        },
       },
       {
         ...yBase,
@@ -271,9 +286,9 @@ function buildOption(data: ProfileData): EChartsOption {
         showSymbol: false,
         connectNulls: true,
         smooth: 0.12,
-        lineStyle: { color: "#facc15", width: 1.6 },
-        itemStyle: { color: "#facc15" },
-        areaStyle: { color: "rgba(250,204,21,0.085)" },
+        lineStyle: { color: tokens.warning, width: 1.5 },
+        itemStyle: { color: tokens.warning },
+        areaStyle: { color: hexToRgba(tokens.warning, tokens.mode === "dark" ? 0.08 : 0.07) },
         emphasis: { disabled: true },
       },
       {
@@ -285,8 +300,8 @@ function buildOption(data: ProfileData): EChartsOption {
         showSymbol: false,
         connectNulls: false,
         smooth: 0.15,
-        lineStyle: { color: "#ff8a4c", width: 1.8 },
-        itemStyle: { color: "#ff8a4c" },
+        lineStyle: { color: tokens.accent, width: 1.6 },
+        itemStyle: { color: tokens.accent },
         emphasis: { disabled: true },
       },
       {
@@ -298,8 +313,8 @@ function buildOption(data: ProfileData): EChartsOption {
         showSymbol: false,
         connectNulls: false,
         smooth: 0.15,
-        lineStyle: { color: "#22d3ee", width: 1.5, type: "dashed" },
-        itemStyle: { color: "#22d3ee" },
+        lineStyle: { color: tokens.info, width: 1.4, type: "dashed" },
+        itemStyle: { color: tokens.info },
         emphasis: { disabled: true },
       },
       {
@@ -311,9 +326,9 @@ function buildOption(data: ProfileData): EChartsOption {
         showSymbol: false,
         connectNulls: true,
         smooth: 0.18,
-        lineStyle: { color: "#f87171", width: 1.7 },
-        itemStyle: { color: "#f87171" },
-        areaStyle: { color: "rgba(248,113,113,0.06)" },
+        lineStyle: { color: tokens.negative, width: 1.5 },
+        itemStyle: { color: tokens.negative },
+        areaStyle: { color: hexToRgba(tokens.negative, tokens.mode === "dark" ? 0.06 : 0.05) },
         emphasis: { disabled: true },
       },
       {
@@ -325,8 +340,8 @@ function buildOption(data: ProfileData): EChartsOption {
         showSymbol: false,
         connectNulls: true,
         smooth: 0.2,
-        lineStyle: { color: "#c084fc", width: 1.5 },
-        itemStyle: { color: "#c084fc" },
+        lineStyle: { color: tokens.violet, width: 1.4 },
+        itemStyle: { color: tokens.violet },
         emphasis: { disabled: true },
       },
     ],
@@ -344,7 +359,8 @@ export function SyncedProfileChart({ columns, hover, onHoverChange }: SyncedProf
   const chartRef = React.useRef<EChartInstance | null>(null);
   const [ready, setReady] = React.useState(false);
   const data = React.useMemo(() => buildProfileData(columns), [columns]);
-  const option = React.useMemo(() => buildOption(data), [data]);
+  const tokens = useChartTokens();
+  const option = React.useMemo(() => buildOption(data, tokens), [data, tokens]);
 
   const handleReady = React.useCallback((chart: EChartInstance) => {
     chartRef.current = chart;
@@ -406,9 +422,9 @@ export function SyncedProfileChart({ columns, hover, onHoverChange }: SyncedProf
 
   if (!data.hasData) {
     return (
-      <div className="flex h-[300px] w-full flex-col items-center justify-center gap-1.5 rounded-xl border border-dashed border-white/10 bg-white/[0.015] px-6 text-center">
-        <p className="text-[13px] font-medium text-slate-300">Sin perfil de telemetría</p>
-        <p className="max-w-xs text-[11px] leading-relaxed text-slate-500">
+      <div className="flex h-[300px] w-full flex-col items-center justify-center gap-1.5 rounded-xl border border-dashed border-border bg-surface-subtle px-6 text-center">
+        <p className="text-[13px] font-medium text-foreground/80">Sin perfil de telemetría</p>
+        <p className="max-w-xs text-[11px] leading-relaxed text-muted-foreground">
           Esta actividad no tiene streams suficientes para dibujar elevación, ritmo, FC y cadencia.
         </p>
       </div>
@@ -416,7 +432,11 @@ export function SyncedProfileChart({ columns, hover, onHoverChange }: SyncedProf
   }
 
   return (
-    <div className="h-[440px] w-full" role="img" aria-label="Perfil de la actividad: elevación, ritmo, GAP, frecuencia cardíaca y cadencia">
+    <div
+      className="h-[440px] w-full"
+      role="img"
+      aria-label="Perfil de la actividad: elevación, ritmo, GAP, frecuencia cardíaca y cadencia"
+    >
       <Chart option={option} events={events} onReady={handleReady} />
     </div>
   );

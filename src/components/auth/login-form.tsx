@@ -97,31 +97,37 @@ export function LoginForm({
               No hay base de datos configurada, así que la app funciona con datos sintéticos y no
               permite iniciar sesión ni guardar cambios. Para activar la persistencia real levanta
               PostgreSQL/PostGIS con Docker y añade esta variable a{" "}
-              <code className="font-mono text-amber-100">.env.local</code>:
+              <code className="font-mono text-warning">.env.local</code>:
             </AlertDescription>
           </div>
         </Alert>
 
-        <pre className="overflow-x-auto rounded-xl border border-border bg-[#06090d] p-4 font-mono text-[11px] leading-relaxed text-slate-300">
+        <pre className="overflow-x-auto rounded-xl border border-border bg-card p-4 font-mono text-[11px] leading-relaxed text-foreground/80">
           <code>{ENV_SNIPPET}</code>
         </pre>
 
-        <ol className="space-y-2 text-xs leading-relaxed text-muted-foreground">
-          <li className="flex gap-2">
-            <span className="font-mono text-primary">01</span> Aplica las migraciones de{" "}
-            <code className="font-mono text-slate-300">db/migrations/</code> con{" "}
-            <code className="font-mono text-slate-300">npm run db:migrate</code> (PostGIS, usuarios,
-            sesiones y funciones de heatmap).
+        <ol className="space-y-2.5 text-xs leading-relaxed text-muted-foreground">
+          <li className="flex gap-2.5">
+            <span className="shrink-0 font-mono text-primary">01</span>
+            <span className="min-w-0">
+              Aplica las migraciones con{" "}
+              <code className="font-mono text-foreground/80">npm run db:migrate</code> (PostGIS,
+              usuarios, sesiones y funciones de heatmap).
+            </span>
           </li>
-          <li className="flex gap-2">
-            <span className="font-mono text-primary">02</span> Define{" "}
-            <code className="font-mono text-slate-300">DATABASE_URL</code> en{" "}
-            <code className="font-mono text-slate-300">.env.local</code> (o usa{" "}
-            <code className="font-mono text-slate-300">docker compose up -d --build</code>).
+          <li className="flex gap-2.5">
+            <span className="shrink-0 font-mono text-primary">02</span>
+            <span className="min-w-0">
+              Define <code className="font-mono text-foreground/80">DATABASE_URL</code> en{" "}
+              <code className="font-mono text-foreground/80">.env.local</code> o levanta todo con{" "}
+              <code className="font-mono text-foreground/80">docker compose up -d --build</code>.
+            </span>
           </li>
-          <li className="flex gap-2">
-            <span className="font-mono text-primary">03</span> Reinicia el servidor y vuelve a esta
-            pantalla para entrar o crear tu cuenta.
+          <li className="flex gap-2.5">
+            <span className="shrink-0 font-mono text-primary">03</span>
+            <span className="min-w-0">
+              Reinicia el servidor y vuelve a esta pantalla para entrar o crear tu cuenta.
+            </span>
           </li>
         </ol>
 

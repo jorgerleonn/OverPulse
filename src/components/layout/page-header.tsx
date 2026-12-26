@@ -2,14 +2,14 @@ import * as React from "react";
 import { cn } from "@/lib/utils";
 
 interface PageHeaderProps {
-  eyebrow: string;
+  eyebrow?: string;
   title: string;
   description?: string;
   actions?: React.ReactNode;
   className?: string;
 }
 
-/** Cabecera editorial consistente para las vistas de la app. */
+/** Cabecera sobria y consistente para las vistas de la app. */
 export function PageHeader({ eyebrow, title, description, actions, className }: PageHeaderProps) {
   return (
     <div
@@ -19,17 +19,16 @@ export function PageHeader({ eyebrow, title, description, actions, className }: 
       )}
     >
       <div className="min-w-0">
-        <div className="flex items-center gap-2">
-          <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-primary shadow-[0_0_10px_rgba(252,82,0,0.9)]" />
-          <p className="font-mono text-[10px] font-medium tracking-[0.24em] text-primary uppercase">
+        {eyebrow ? (
+          <p className="mb-1.5 text-[11px] font-medium tracking-[0.08em] text-muted-foreground uppercase">
             {eyebrow}
           </p>
-        </div>
-        <h1 className="mt-2.5 text-[26px] leading-[1.1] font-semibold tracking-[-0.035em] text-white sm:text-[32px]">
+        ) : null}
+        <h1 className="text-[24px] leading-tight font-semibold tracking-[-0.025em] text-foreground sm:text-[28px]">
           {title}
         </h1>
         {description ? (
-          <p className="mt-2 max-w-2xl text-[13px] leading-relaxed text-muted-foreground sm:text-sm">
+          <p className="mt-1.5 max-w-2xl text-[13px] leading-relaxed text-muted-foreground sm:text-sm">
             {description}
           </p>
         ) : null}

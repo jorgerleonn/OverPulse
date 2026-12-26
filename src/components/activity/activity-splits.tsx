@@ -64,9 +64,9 @@ export function SplitsCard({ splits, units }: { splits: Split[]; units: Units })
 
       <CardContent className="px-0 pt-2 pb-0">
         {splits.length === 0 ? (
-          <div className="mx-5 mb-5 rounded-xl border border-dashed border-white/10 bg-white/[0.015] px-4 py-8 text-center">
-            <p className="text-[13px] font-medium text-slate-300">Sin splits disponibles</p>
-            <p className="mt-1 text-[11px] leading-relaxed text-slate-500">
+          <div className="mx-5 mb-5 rounded-xl border border-dashed border-border bg-surface-subtle px-4 py-8 text-center">
+            <p className="text-[13px] font-medium text-foreground/80">Sin splits disponibles</p>
+            <p className="mt-1 text-[11px] leading-relaxed text-muted-foreground">
               La actividad no tiene distancia suficiente o sus streams no incluyen datos
               utilizables.
             </p>
@@ -75,7 +75,7 @@ export function SplitsCard({ splits, units }: { splits: Split[]; units: Units })
           <div className="overflow-x-auto">
             <Table className="min-w-[840px]">
               <TableHeader>
-                <TableRow className="border-white/[0.06] hover:bg-transparent">
+                <TableRow className="border-border hover:bg-transparent">
                   <TableHead className="w-12 pl-5">#</TableHead>
                   <TableHead className="text-right">Dist. ({unitLabel})</TableHead>
                   <TableHead className="min-w-[190px]">Ritmo /{unitLabel}</TableHead>
@@ -99,24 +99,24 @@ export function SplitsCard({ splits, units }: { splits: Split[]; units: Units })
                     <TableRow
                       key={split.index}
                       className={cn(
-                        "border-white/[0.045]",
+                        "border-border",
                         isFastest && "bg-primary/[0.055] hover:bg-primary/[0.075]",
                       )}
                     >
-                      <TableCell className="font-numeric pl-5 text-[11px] text-slate-500">
+                      <TableCell className="font-numeric pl-5 text-[11px] text-muted-foreground">
                         {split.index}
                       </TableCell>
-                      <TableCell className="font-numeric text-right text-xs text-slate-200">
+                      <TableCell className="font-numeric text-right text-xs text-foreground">
                         <span>{formatNumber(endValue, 2)}</span>
                         {split.partial && (
-                          <span className="ml-1.5 rounded bg-white/[0.06] px-1 py-0.5 text-[9px] tracking-wide text-slate-400 uppercase">
+                          <span className="ml-1.5 rounded bg-surface-subtle px-1 py-0.5 text-[9px] tracking-wide text-muted-foreground uppercase">
                             parcial
                           </span>
                         )}
                       </TableCell>
                       <TableCell>
                         <div className="flex items-center gap-2.5">
-                          <div className="h-1.5 w-20 shrink-0 overflow-hidden rounded-full bg-white/[0.07]">
+                          <div className="h-1.5 w-20 shrink-0 overflow-hidden rounded-full bg-surface-subtle">
                             <div
                               className={cn(
                                 "h-full rounded-full",
@@ -130,43 +130,43 @@ export function SplitsCard({ splits, units }: { splits: Split[]; units: Units })
                           <span
                             className={cn(
                               "font-numeric text-[13px] font-medium",
-                              isFastest ? "text-[#ffb38a]" : "text-slate-100",
+                              isFastest ? "text-primary" : "text-foreground",
                             )}
                           >
                             {formatPaceValue(split.paceSPerKm, units)}
                           </span>
                         </div>
                       </TableCell>
-                      <TableCell className="font-numeric text-right text-xs text-cyan-300/90">
+                      <TableCell className="font-numeric text-right text-xs text-info">
                         {formatPaceValue(split.gapSPerKm, units)}
                       </TableCell>
                       <TableCell className="font-numeric text-right text-[11.5px]">
-                        <span className="text-orange-300/90">
+                        <span className="text-warning">
                           +{formatNumber(Math.round(split.elevGainM))}
                         </span>
-                        <span className="mx-1 text-slate-700">/</span>
-                        <span className="text-sky-300/80">
+                        <span className="mx-1 text-faint">/</span>
+                        <span className="text-info">
                           −{formatNumber(Math.round(split.elevLossM))}
                         </span>
                       </TableCell>
                       <TableCell className="font-numeric text-right text-xs">
                         {split.avgHr !== null ? (
                           <>
-                            <span className="text-slate-100">{Math.round(split.avgHr)}</span>
+                            <span className="text-foreground">{Math.round(split.avgHr)}</span>
                             {split.maxHr !== null && (
-                              <span className="ml-1 text-[10px] text-slate-500">
+                              <span className="ml-1 text-[10px] text-muted-foreground">
                                 /{Math.round(split.maxHr)}
                               </span>
                             )}
                           </>
                         ) : (
-                          <span className="text-slate-600">—</span>
+                          <span className="text-faint">—</span>
                         )}
                       </TableCell>
-                      <TableCell className="font-numeric text-right text-xs text-slate-300">
+                      <TableCell className="font-numeric text-right text-xs text-foreground/80">
                         {split.avgCadence !== null ? Math.round(split.avgCadence) : "—"}
                       </TableCell>
-                      <TableCell className="font-numeric pr-5 text-right text-xs text-slate-300">
+                      <TableCell className="font-numeric pr-5 text-right text-xs text-foreground/80">
                         {split.avgPower !== null ? `${Math.round(split.avgPower)} W` : "—"}
                       </TableCell>
                     </TableRow>
@@ -178,7 +178,7 @@ export function SplitsCard({ splits, units }: { splits: Split[]; units: Units })
         )}
 
         {splits.length > 0 && (
-          <div className="flex flex-wrap items-center justify-between gap-2 border-t border-white/[0.05] px-5 py-2.5 text-[10.5px] text-slate-600">
+          <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border px-5 py-2.5 text-[10.5px] text-faint">
             <span>
               FC: media / máx del tramo · Ritmo y GAP en {unitLabel === "mi" ? "min/mi" : "min/km"} ·
               D+ / D− en metros

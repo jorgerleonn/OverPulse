@@ -6,7 +6,8 @@ import { Loader2, MapPinOff } from "lucide-react";
 import * as maplibregl from "maplibre-gl";
 import { gradeBucketIndex } from "@/lib/analytics/zones";
 import { quantile, roundTo } from "@/lib/analytics/math";
-import { getPublicEnv } from "@/lib/env";
+import { getPublicEnv, resolveMapStyleUrl } from "@/lib/env";
+import { useTheme } from "@/components/theme/theme-provider";
 import {
   CONTINUOUS_METRIC_DEFS,
   continuousMetricValue,
@@ -283,8 +284,8 @@ function MapLegend({
 }) {
   if (metric === "grade") {
     return (
-      <div className="pointer-events-none absolute bottom-3 left-3 z-10 max-w-[265px] rounded-xl border border-white/10 bg-[#070b11]/90 p-2.5 shadow-2xl backdrop-blur-md">
-        <p className="mb-1.5 font-mono text-[9px] tracking-[0.18em] text-slate-400 uppercase">
+      <div className="pointer-events-none absolute bottom-3 left-3 z-10 max-w-[265px] rounded-xl border border-border bg-card p-2.5 shadow-2xl backdrop-blur-md">
+        <p className="mb-1.5 font-mono text-[9px] tracking-[0.18em] text-muted-foreground uppercase">
           Pendiente
         </p>
         <div className="grid grid-cols-2 gap-x-3 gap-y-1">
@@ -294,9 +295,9 @@ function MapLegend({
                 className="size-2 shrink-0 rounded-[2px]"
                 style={{ backgroundColor: item.color }}
               />
-              <span className="text-[10px] leading-tight text-slate-300">
+              <span className="text-[10px] leading-tight text-foreground/80">
                 {item.label}
-                <span className="ml-1 font-mono text-[9px] text-slate-500">{item.range}</span>
+                <span className="ml-1 font-mono text-[9px] text-muted-foreground">{item.range}</span>
               </span>
             </div>
           ))}
@@ -309,28 +310,28 @@ function MapLegend({
   const gradient = `linear-gradient(90deg, ${def.palette.join(", ")})`;
 
   return (
-    <div className="pointer-events-none absolute bottom-3 left-3 z-10 w-[230px] rounded-xl border border-white/10 bg-[#070b11]/90 p-2.5 shadow-2xl backdrop-blur-md">
+    <div className="pointer-events-none absolute bottom-3 left-3 z-10 w-[230px] rounded-xl border border-border bg-card p-2.5 shadow-2xl backdrop-blur-md">
       <div className="mb-1.5 flex items-center justify-between gap-2">
-        <p className="font-mono text-[9px] tracking-[0.16em] text-slate-400 uppercase">
+        <p className="font-mono text-[9px] tracking-[0.16em] text-muted-foreground uppercase">
           {def.title}
         </p>
-        <span className="font-mono text-[9px] text-slate-600">
+        <span className="font-mono text-[9px] text-faint">
           {def.lowWord} → {def.highWord}
         </span>
       </div>
       {domain ? (
         <>
           <div
-            className="h-2 w-full rounded-full ring-1 ring-white/10"
+            className="h-2 w-full rounded-full ring-1 ring-border"
             style={{ background: gradient }}
           />
-          <div className="font-numeric mt-1 flex items-center justify-between text-[10px] text-slate-300">
+          <div className="font-numeric mt-1 flex items-center justify-between text-[10px] text-foreground/80">
             <span>{def.labelFor(domain[0])}</span>
             <span>{def.labelFor(domain[1])}</span>
           </div>
         </>
       ) : (
-        <p className="text-[10px] text-slate-500">
+        <p className="text-[10px] text-muted-foreground">
           Sin datos de {def.title.toLowerCase()} en esta actividad.
         </p>
       )}
@@ -363,7 +364,8 @@ export function ActivityMap({
   const hoverRef = React.useRef(onHoverIndex);
   const [ready, setReady] = React.useState(false);
   const [mapError, setMapError] = React.useState(false);
-  const styleUrl = getPublicEnv().mapStyleUrl;
+  const { theme } = useTheme();
+  const styleUrl = resolveMapStyleUrl(theme, getPublicEnv().mapStyleUrl);
 
   const validIndices = React.useMemo(() => {
     const indices: number[] = [];
@@ -575,15 +577,15 @@ export function ActivityMap({
     return (
       <div
         className={cn(
-          "flex h-full w-full flex-col items-center justify-center gap-2 bg-[#070b11] px-6 text-center",
+          "flex h-full w-full flex-col items-center justify-center gap-2 bg-card px-6 text-center",
           className,
         )}
       >
-        <span className="flex size-11 items-center justify-center rounded-xl border border-white/[0.07] bg-white/[0.03] text-slate-500">
+        <span className="flex size-11 items-center justify-center rounded-xl border border-border bg-surface-subtle text-muted-foreground">
           <MapPinOff className="size-5" />
         </span>
-        <p className="text-[13px] font-medium text-slate-300">Sin datos GPS</p>
-        <p className="max-w-xs text-[11px] leading-relaxed text-slate-500">
+        <p className="text-[13px] font-medium text-foreground/80">Sin datos GPS</p>
+        <p className="max-w-xs text-[11px] leading-relaxed text-muted-foreground">
           Esta actividad no incluye posiciones válidas (por ejemplo, una cinta de correr o un FIT
           sin señal GPS).
         </p>
@@ -592,7 +594,7 @@ export function ActivityMap({
   }
 
   return (
-    <div className={cn("relative h-full w-full overflow-hidden bg-[#05070a]", className)}>
+    <div className={cn("relative h-full w-full overflow-hidden bg-background", className)}>
       {/* El CSS de MapLibre define `.maplibregl-map { position: relative }` sin
           capa y pisa las utilidades de Tailwind; por eso el contenedor real va
           dentro de un wrapper ya posicionado y con tamaño explícito. */}
@@ -606,20 +608,20 @@ export function ActivityMap({
       </div>
 
       {!ready && !mapError && (
-        <div className="pointer-events-none absolute inset-0 z-10 flex items-center justify-center bg-[#05070a]/80">
-          <div className="flex items-center gap-2 rounded-full border border-white/10 bg-[#0b1119]/90 px-3.5 py-2 text-xs text-slate-300 shadow-xl backdrop-blur">
+        <div className="pointer-events-none absolute inset-0 z-10 flex items-center justify-center bg-background">
+          <div className="flex items-center gap-2 rounded-full border border-border bg-card px-3.5 py-2 text-xs text-foreground/80 shadow-xl backdrop-blur">
             <Loader2 className="size-3.5 animate-spin text-primary" /> Cargando mapa…
           </div>
         </div>
       )}
 
       {mapError && (
-        <div className="absolute inset-0 z-20 flex flex-col items-center justify-center gap-2 bg-[#070b11] px-6 text-center">
-          <MapPinOff className="size-5 text-slate-500" />
-          <p className="text-[13px] font-medium text-slate-300">No se pudo cargar el mapa base</p>
-          <p className="max-w-sm text-[11px] leading-relaxed text-slate-500">
+        <div className="absolute inset-0 z-20 flex flex-col items-center justify-center gap-2 bg-card px-6 text-center">
+          <MapPinOff className="size-5 text-muted-foreground" />
+          <p className="text-[13px] font-medium text-foreground/80">No se pudo cargar el mapa base</p>
+          <p className="max-w-sm text-[11px] leading-relaxed text-muted-foreground">
             Comprueba tu conexión o la variable{" "}
-            <code className="font-mono text-slate-400">NEXT_PUBLIC_MAP_STYLE_URL</code>. Los datos
+            <code className="font-mono text-muted-foreground">NEXT_PUBLIC_MAP_STYLE_URL</code>. Los datos
             de la actividad siguen disponibles en la gráfica y las tablas.
           </p>
         </div>

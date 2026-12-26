@@ -3,7 +3,9 @@
 import * as React from "react";
 import type { EChartsOption } from "echarts";
 import { Chart } from "@/components/charts/chart";
+import { useChartTokens } from "@/components/theme/theme-provider";
 import { formatClock, formatNumber } from "@/lib/format";
+import { CHART_FONT_FAMILY, CHART_MONO_FONT_FAMILY, hexToRgba } from "@/lib/theme";
 
 export interface BestEffortAttempt {
   date: string;
@@ -36,12 +38,6 @@ const MONTHS_SHORT = [
   "dic",
 ];
 
-const AXIS_LABEL = {
-  color: "#64748b",
-  fontSize: 9,
-  fontFamily: "ui-monospace, SFMono-Regular, Menlo, Consolas, monospace",
-} as const;
-
 function cumulativeBestLine(attempts: BestEffortAttempt[]): number[] {
   let runningBest = Number.POSITIVE_INFINITY;
   return attempts.map((attempt) => {
@@ -65,20 +61,140 @@ function shortDate(iso: string): string {
   return `${date.getUTCDate()} ${MONTHS_SHORT[date.getUTCMonth()]} ${String(date.getUTCFullYear()).slice(-2)}`;
 }
 
+function escapeHtml(value: string): string {
+  return value
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;");
+}
+
 /* -------------------------------------------------------------------------- */
 /* Progresión de best efforts                                                 */
 /* -------------------------------------------------------------------------- */
 
 export function BestEffortProgressionChart({ attempts }: { attempts: BestEffortAttempt[] }) {
+  const tokens = useChartTokens();
+
   const option = React.useMemo(() => {
     const labels = attempts.map((attempt) => shortDate(attempt.date));
     const scatter = attempts.map((attempt) => Math.round(attempt.durationS * 10) / 10);
-
     const bestLine = cumulativeBestLine(attempts);
+    const axisLabel = {
+      color: tokens.text,
+      fontSize: 10,
+      fontFamily: CHART_MONO_FONT_FAMILY,
+    };
+    const pointerColor = tokens.mode === "dark" ? "rgba(255,255,255,0.2)" : "rgba(16,24,40,0.2)";
 
     const option = {
       animation: false,
-      textStyle: { fontFamily: "Inter, Segoe UI, system-ui, sans-serif" },
+      textStyle: { fontFamily: CHART_FONT_FAMILY },
+      grid: { left: 52, right: 18, top: 18, bottom: 32 },
+      tooltip: {
+        trigger: "axis",
+        confine: true,
+        transitionDuration: 0,
+        backgroundColor: "transparent",
+        borderWidth: 0,
+        padding: 0,
+        extraCssText: "box-shadow:none;",
+        axisPointer: {
+          type: "line",
+          snap: true,
+          lineStyle: { color: pointerColor, width: 1, type: "solid" },
+        },
+        formatter: (params: unknown) => {
+          const list = Array.isArray(params) ? params : [params];
+          const first = list[0] as { dataIndex?: number } | undefined;
+          const index = typeof first?.dataIndex === "number" ? first.dataIndex : -1;
+          const attempt = index >= 0 && index < attempts.length ? attempts[index] : null;
+          if (!attempt) return "";
+          const best = bestLine[index];
+          return `
+            <div class="op-tooltip" style="min-width:190px;max-width:280px">
+              <p style="margin:0 0 6px;font-family:${CHART_MONO_FONT_FAMILY};font-size:9px;letter-spacing:0.12em;text-transform:uppercase;color:${tokens.muted}">${shortDate(attempt.date)}</p>
+              <p style="margin:0 0 6px;font-size:11px;color:${tokens.textStrong};white-space:normal">${escapeHtml(attempt.activityName)}</p>
+              <div style="display:grid;grid-template-columns:auto auto;gap:3px 16px;font-size:11px">
+                <span style="color:${tokens.info}">Intento</span><span style="text-align:right;font-family:${CHART_MONO_FONT_FAMILY};color:${tokens.info}">${formatClock(attempt.durationS)}</span>
+                <span style="color:${tokens.accent}">Mejor hasta la fecha</span><span style="text-align:right;font-family:${CHART_MONO_FONT_FAMILY};color:${tokens.accent}">${formatClock(best)}</span>
+              </div>
+            </div>`;
+        },
+      },
+      xAxis: {
+        type: "category",
+        data: labels,
+        axisTick: { show: false },
+        axisLine: { lineStyle: { color: tokens.axis } },
+        axisLabel: { ...axisLabel, margin: 10, hideOverlap: true, interval: "auto" },
+      },
+      yAxis: {
+        type: "value",
+        inverse: true,
+        scale: true,
+        axisLine: { show: false },
+        axisTick: { show: false },
+        axisLabel: { ...axisLabel, formatter: (value: number) => formatClock(value) },
+        splitLine: { lineStyle: { color: tokens.grid } },
+        splitNumber: 4,
+      },
+      series: [
+        {
+          name: "Mejor acumulado",
+          type: "line",
+          step: "end",
+          data: bestLine,
+          showSymbol: false,
+          z: 3,
+          lineStyle: { color: tokens.accent, width: 1.6 },
+          itemStyle: { color: tokens.accent },
+          areaStyle: { color: hexToRgba(tokens.accent, tokens.mode === "dark" ? 0.08 : 0.05) },
+          emphasis: { disabled: true },
+        },
+        {
+          name: "Intento",
+          type: "scatter",
+          data: scatter,
+          symbolSize: 6,
+          z: 4,
+          itemStyle: {
+            color: tokens.info,
+            borderColor: tokens.symbolBorder,
+            borderWidth: 1,
+            opacity: 0.9,
+          },
+          emphasis: { disabled: true },
+        },
+      ],
+    };
+    return option as unknown as EChartsOption;
+  }, [attempts, tokens]);
+
+  return <Chart option={option} className="h-full w-full" />;
+}
+
+/* -------------------------------------------------------------------------- */
+/* Eficiencia velocidad-FC (EF)                                               */
+/* -------------------------------------------------------------------------- */
+
+export function EfficiencyChart({ points }: { points: EfficiencyPoint[] }) {
+  const tokens = useChartTokens();
+
+  const option = React.useMemo(() => {
+    const labels = points.map((point) => shortDate(point.date));
+    const scatter = points.map((point) => Math.round(point.ef * 1000) / 1000);
+    const trend = rollingAverage(points, 6);
+    const axisLabel = {
+      color: tokens.text,
+      fontSize: 10,
+      fontFamily: CHART_MONO_FONT_FAMILY,
+    };
+    const pointerColor = tokens.mode === "dark" ? "rgba(255,255,255,0.2)" : "rgba(16,24,40,0.2)";
+
+    const option = {
+      animation: false,
+      textStyle: { fontFamily: CHART_FONT_FAMILY },
       grid: { left: 52, right: 18, top: 18, bottom: 34 },
       tooltip: {
         trigger: "axis",
@@ -91,113 +207,7 @@ export function BestEffortProgressionChart({ attempts }: { attempts: BestEffortA
         axisPointer: {
           type: "line",
           snap: true,
-          lineStyle: { color: "rgba(255,255,255,0.22)", width: 1, type: "solid" },
-        },
-        formatter: (params: unknown) => {
-          const list = Array.isArray(params) ? params : [params];
-          const first = list[0] as { dataIndex?: number } | undefined;
-          const index = typeof first?.dataIndex === "number" ? first.dataIndex : -1;
-          const attempt = index >= 0 && index < attempts.length ? attempts[index] : null;
-          if (!attempt) return "";
-          const best = bestLine[index];
-          return `
-            <div class="op-tooltip" style="min-width:190px;max-width:280px">
-              <p style="margin:0 0 6px;font-family:ui-monospace,monospace;font-size:9px;letter-spacing:0.12em;text-transform:uppercase;color:#7b8a9e">${shortDate(attempt.date)}</p>
-              <p style="margin:0 0 6px;font-size:11px;color:#e2e8f0;white-space:normal">${escapeHtml(attempt.activityName)}</p>
-              <div style="display:grid;grid-template-columns:auto auto;gap:3px 16px;font-size:11px">
-                <span style="color:#38bdf8">Intento</span><span style="text-align:right;font-family:ui-monospace,monospace;color:#7dd3fc">${formatClock(attempt.durationS)}</span>
-                <span style="color:#fb923c">Mejor hasta la fecha</span><span style="text-align:right;font-family:ui-monospace,monospace;color:#fdba74">${formatClock(best)}</span>
-              </div>
-            </div>`;
-        },
-      },
-      xAxis: {
-        type: "category",
-        data: labels,
-        axisTick: { show: false },
-        axisLine: { lineStyle: { color: "rgba(148,163,184,0.18)" } },
-        axisLabel: { ...AXIS_LABEL, margin: 10, hideOverlap: true, interval: "auto" },
-      },
-      yAxis: {
-        type: "value",
-        inverse: true,
-        scale: true,
-        axisLine: { show: false },
-        axisTick: { show: false },
-        axisLabel: { ...AXIS_LABEL, formatter: (value: number) => formatClock(value) },
-        splitLine: { lineStyle: { color: "rgba(255,255,255,0.055)" } },
-        splitNumber: 4,
-      },
-      series: [
-        {
-          name: "Mejor acumulado",
-          type: "line",
-          step: "end",
-          data: bestLine,
-          showSymbol: false,
-          z: 3,
-          lineStyle: { color: "#fb923c", width: 2 },
-          itemStyle: { color: "#fb923c" },
-          areaStyle: { color: "rgba(251,146,60,0.06)" },
-          emphasis: { disabled: true },
-        },
-        {
-          name: "Intento",
-          type: "scatter",
-          data: scatter,
-          symbolSize: 7,
-          z: 4,
-          itemStyle: {
-            color: "#38bdf8",
-            borderColor: "#071018",
-            borderWidth: 1.2,
-            opacity: 0.9,
-          },
-          emphasis: { disabled: true },
-        },
-      ],
-    };
-    return option as unknown as EChartsOption;
-  }, [attempts]);
-
-  return <Chart option={option} className="h-full w-full" />;
-}
-
-function escapeHtml(value: string): string {
-  return value
-    .replace(/&/g, "&amp;")
-    .replace(/</g, "&lt;")
-    .replace(/>/g, "&gt;")
-    .replace(/"/g, "&quot;");
-}
-
-/* -------------------------------------------------------------------------- */
-/* Eficiencia velocidad-FC (EF)                                               */
-/* -------------------------------------------------------------------------- */
-
-export function EfficiencyChart({ points }: { points: EfficiencyPoint[] }) {
-  const option = React.useMemo(() => {
-    const labels = points.map((point) => shortDate(point.date));
-    const scatter = points.map((point) => Math.round(point.ef * 1000) / 1000);
-
-    const trend = rollingAverage(points, 6);
-
-    const option = {
-      animation: false,
-      textStyle: { fontFamily: "Inter, Segoe UI, system-ui, sans-serif" },
-      grid: { left: 48, right: 18, top: 18, bottom: 34 },
-      tooltip: {
-        trigger: "axis",
-        confine: true,
-        transitionDuration: 0,
-        backgroundColor: "transparent",
-        borderWidth: 0,
-        padding: 0,
-        extraCssText: "box-shadow:none;",
-        axisPointer: {
-          type: "line",
-          snap: true,
-          lineStyle: { color: "rgba(255,255,255,0.22)", width: 1, type: "solid" },
+          lineStyle: { color: pointerColor, width: 1, type: "solid" },
         },
         formatter: (params: unknown) => {
           const list = Array.isArray(params) ? params : [params];
@@ -206,13 +216,13 @@ export function EfficiencyChart({ points }: { points: EfficiencyPoint[] }) {
           const point = index >= 0 && index < points.length ? points[index] : null;
           if (!point) return "";
           return `
-            <div class="op-tooltip" style="min-width:190px;max-width:280px">
-              <p style="margin:0 0 6px;font-family:ui-monospace,monospace;font-size:9px;letter-spacing:0.12em;text-transform:uppercase;color:#7b8a9e">${shortDate(point.date)}</p>
-              <p style="margin:0 0 6px;font-size:11px;color:#e2e8f0;white-space:normal">${escapeHtml(point.activityName)}</p>
+            <div class="op-tooltip" style="min-width:196px;max-width:290px">
+              <p style="margin:0 0 6px;font-family:${CHART_MONO_FONT_FAMILY};font-size:9px;letter-spacing:0.12em;text-transform:uppercase;color:${tokens.muted}">${shortDate(point.date)}</p>
+              <p style="margin:0 0 6px;font-size:11px;color:${tokens.textStrong};white-space:normal">${escapeHtml(point.activityName)}</p>
               <div style="display:grid;grid-template-columns:auto auto;gap:3px 16px;font-size:11px">
-                <span style="color:#22d3ee">EF (GAP/FC)</span><span style="text-align:right;font-family:ui-monospace,monospace;color:#67e8f9">${formatNumber(point.ef, 2)} m/min·bpm</span>
-                <span style="color:#7b8a9e">Ritmo medio</span><span style="text-align:right;font-family:ui-monospace,monospace;color:#e2e8f0">${formatClock(point.paceSPerKm)} /km</span>
-                <span style="color:#7b8a9e">FC media</span><span style="text-align:right;font-family:ui-monospace,monospace;color:#fca5a5">${Math.round(point.hr)} ppm</span>
+                <span style="color:${tokens.accent}">EF (GAP/FC)</span><span style="text-align:right;font-family:${CHART_MONO_FONT_FAMILY};color:${tokens.accent}">${formatNumber(point.ef, 2)} m/min·bpm</span>
+                <span style="color:${tokens.muted}">Ritmo medio</span><span style="text-align:right;font-family:${CHART_MONO_FONT_FAMILY};color:${tokens.textStrong}">${formatClock(point.paceSPerKm)} /km</span>
+                <span style="color:${tokens.muted}">FC media</span><span style="text-align:right;font-family:${CHART_MONO_FONT_FAMILY};color:${tokens.negative}">${Math.round(point.hr)} ppm</span>
               </div>
             </div>`;
         },
@@ -221,19 +231,16 @@ export function EfficiencyChart({ points }: { points: EfficiencyPoint[] }) {
         type: "category",
         data: labels,
         axisTick: { show: false },
-        axisLine: { lineStyle: { color: "rgba(148,163,184,0.18)" } },
-        axisLabel: { ...AXIS_LABEL, margin: 10, hideOverlap: true, interval: "auto" },
+        axisLine: { lineStyle: { color: tokens.axis } },
+        axisLabel: { ...axisLabel, margin: 10, hideOverlap: true, interval: "auto" },
       },
       yAxis: {
         type: "value",
         scale: true,
         axisLine: { show: false },
         axisTick: { show: false },
-        axisLabel: {
-          ...AXIS_LABEL,
-          formatter: (value: number) => formatNumber(value, 2),
-        },
-        splitLine: { lineStyle: { color: "rgba(255,255,255,0.055)" } },
+        axisLabel: { ...axisLabel, formatter: (value: number) => formatNumber(value, 2) },
+        splitLine: { lineStyle: { color: tokens.grid } },
         splitNumber: 4,
       },
       series: [
@@ -241,31 +248,31 @@ export function EfficiencyChart({ points }: { points: EfficiencyPoint[] }) {
           name: "Tendencia (6 sesiones)",
           type: "line",
           data: trend,
-          smooth: 0.3,
+          smooth: 0.25,
           showSymbol: false,
           z: 3,
-          lineStyle: { color: "#fb923c", width: 2 },
-          itemStyle: { color: "#fb923c" },
+          lineStyle: { color: tokens.accent, width: 1.8 },
+          itemStyle: { color: tokens.accent },
           emphasis: { disabled: true },
         },
         {
           name: "EF",
           type: "scatter",
           data: scatter,
-          symbolSize: 7,
+          symbolSize: 6,
           z: 4,
           itemStyle: {
-            color: "#22d3ee",
-            borderColor: "#071018",
-            borderWidth: 1.2,
-            opacity: 0.86,
+            color: tokens.accent,
+            borderColor: tokens.symbolBorder,
+            borderWidth: 1,
+            opacity: 0.72,
           },
           emphasis: { disabled: true },
         },
       ],
     };
     return option as unknown as EChartsOption;
-  }, [points]);
+  }, [points, tokens]);
 
   return <Chart option={option} className="h-full w-full" />;
 }

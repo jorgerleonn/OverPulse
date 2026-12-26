@@ -1,4 +1,5 @@
 import type { FeatureCollection, LineString } from "geojson";
+import { hexToRgba } from "@/lib/theme";
 
 /* --------------------------------------------------------------------------
  * Tipos y paletas compartidos del mapa de calor
@@ -94,6 +95,63 @@ export const HEATMAP_PALETTE_LIST: readonly HeatmapPalette[] = [
   HEATMAP_PALETTES.cyan,
   HEATMAP_PALETTES.plasma,
 ];
+
+function mixHexWithWhite(hex: string, amount: number): string {
+  const clean = hex.replace("#", "");
+  const full =
+    clean.length === 3
+      ? clean
+          .split("")
+          .map((char) => char + char)
+          .join("")
+      : clean;
+  const value = Number.parseInt(full, 16);
+  if (!Number.isFinite(value)) return "#ffffff";
+  const mix = (channel: number) =>
+    Math.round(channel + (255 - channel) * Math.max(0, Math.min(1, amount)));
+  const r = mix((value >> 16) & 255);
+  const g = mix((value >> 8) & 255);
+  const b = mix(value & 255);
+  return `#${[r, g, b].map((channel) => channel.toString(16).padStart(2, "0")).join("")}`;
+}
+
+/** Paleta principal derivada del color de acento activo (modo Trazados y Densidad). */
+export function buildAccentHeatmapPalette(accentHex: string): HeatmapPalette {
+  const lightAccent = mixHexWithWhite(accentHex, 0.55);
+  return {
+    id: "orange",
+    label: "Acento",
+    lineColor: accentHex,
+    glowColor: accentHex,
+    swatch: accentHex,
+    heatRamp: [
+      hexToRgba(accentHex, 0),
+      hexToRgba(accentHex, 0.5),
+      hexToRgba(accentHex, 0.78),
+      hexToRgba(accentHex, 0.92),
+      hexToRgba(lightAccent, 0.97),
+      "rgba(255,255,255,1)",
+    ],
+    gradientCss: `linear-gradient(90deg, ${hexToRgba(accentHex, 0.3)} 0%, ${accentHex} 45%, ${lightAccent} 78%, #ffffff 100%)`,
+  };
+}
+
+/** Devuelve la paleta efectiva: la primera ("orange") sigue el acento activo. */
+export function getHeatmapPalette(
+  id: HeatmapPaletteId,
+  accentHex: string,
+  theme: "light" | "dark",
+): HeatmapPalette {
+  if (id === "orange") {
+    const palette = buildAccentHeatmapPalette(accentHex);
+    // En tema claro el halo necesita algo más de cuerpo sobre el mapa Positron.
+    if (theme === "light") {
+      return { ...palette, glowColor: mixHexWithWhite(accentHex, 0.2) };
+    }
+    return palette;
+  }
+  return HEATMAP_PALETTES[id];
+}
 
 /** Punto [longitud, latitud] en el orden GeoJSON. */
 export type HeatmapPosition = [number, number];

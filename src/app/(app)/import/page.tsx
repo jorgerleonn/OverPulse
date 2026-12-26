@@ -171,19 +171,19 @@ export default async function ImportPage({
                     return (
                       <li key={step.title} className="flex gap-3">
                         <div className="relative flex flex-col items-center">
-                          <span className="flex size-7 shrink-0 items-center justify-center rounded-lg border border-white/[0.07] bg-white/[0.03] font-mono text-[10px] text-slate-400">
+                          <span className="flex size-7 shrink-0 items-center justify-center rounded-lg border border-border bg-surface-subtle font-mono text-[10px] text-muted-foreground">
                             0{index + 1}
                           </span>
                           {index < SAVE_STEPS.length - 1 && (
-                            <span className="mt-1 h-full w-px bg-white/[0.06]" aria-hidden="true" />
+                            <span className="mt-1 h-full w-px bg-surface-subtle" aria-hidden="true" />
                           )}
                         </div>
                         <div className="min-w-0 pb-1">
-                          <p className="flex items-center gap-1.5 text-[12.5px] font-medium text-slate-200">
+                          <p className="flex items-center gap-1.5 text-[12.5px] font-medium text-foreground">
                             <Icon className="size-3.5 text-primary/80" />
                             {step.title}
                           </p>
-                          <p className="mt-1 text-[11.5px] leading-relaxed text-slate-500">
+                          <p className="mt-1 text-[11.5px] leading-relaxed text-muted-foreground">
                             {step.text}
                           </p>
                         </div>
@@ -194,34 +194,34 @@ export default async function ImportPage({
               </CardContent>
             </Card>
 
-            <Card className="border-white/[0.06] bg-white/[0.018]">
+            <Card className="border-border bg-surface-subtle">
               <CardContent className="space-y-3 p-4">
-                <div className="flex items-center gap-2 text-[12px] font-semibold text-slate-200">
+                <div className="flex items-center gap-2 text-[12px] font-semibold text-foreground">
                   <FileArchive className="size-4 text-primary" />
                   Exportación oficial de Strava
                 </div>
-                <p className="text-[11.5px] leading-relaxed text-slate-500">
-                  En Strava: <span className="text-slate-300">Ajustes → Mi cuenta → Descargar tus
+                <p className="text-[11.5px] leading-relaxed text-muted-foreground">
+                  En Strava: <span className="text-foreground/80">Ajustes → Mi cuenta → Descargar tus
                   datos</span>. Descomprime o sube directamente el ZIP: la app lee los{" "}
-                  <code className="font-mono text-[10.5px] text-slate-300">.fit</code> /{" "}
-                  <code className="font-mono text-[10.5px] text-slate-300">.fit.gz</code> de su
+                  <code className="font-mono text-[10.5px] text-foreground/80">.fit</code> /{" "}
+                  <code className="font-mono text-[10.5px] text-foreground/80">.fit.gz</code> de su
                   interior y, si existe,{" "}
-                  <code className="font-mono text-[10.5px] text-slate-300">activities.csv</code>{" "}
+                  <code className="font-mono text-[10.5px] text-foreground/80">activities.csv</code>{" "}
                   para recuperar nombres y tipos. También sirve para conciliar actividades si más
                   adelante conectas la API oficial.
                 </p>
-                <div className="h-px bg-white/[0.06]" />
-                <ul className="space-y-1.5 text-[11.5px] text-slate-500">
+                <div className="h-px bg-surface-subtle" />
+                <ul className="space-y-1.5 text-[11.5px] text-muted-foreground">
                   <li className="flex items-start gap-2">
-                    <CheckCircle2 className="mt-0.5 size-3 shrink-0 text-emerald-400/80" />
+                    <CheckCircle2 className="mt-0.5 size-3 shrink-0 text-positive" />
                     Compatible con FIT estándar de Garmin, Polar, Suunto, COROS o Wahoo.
                   </li>
                   <li className="flex items-start gap-2">
-                    <CheckCircle2 className="mt-0.5 size-3 shrink-0 text-emerald-400/80" />
+                    <CheckCircle2 className="mt-0.5 size-3 shrink-0 text-positive" />
                     Límite del bucket: 50 MB por archivo .fit.
                   </li>
                   <li className="flex items-start gap-2">
-                    <CheckCircle2 className="mt-0.5 size-3 shrink-0 text-emerald-400/80" />
+                    <CheckCircle2 className="mt-0.5 size-3 shrink-0 text-positive" />
                     Sin cookies, sin scraping y sin API key obligatoria.
                   </li>
                 </ul>

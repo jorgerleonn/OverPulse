@@ -79,7 +79,7 @@ function EditForm({
       <div className="flex flex-col gap-1.5">
         <div className="flex items-center justify-between">
           <Label htmlFor="activity-name">Nombre</Label>
-          <span className="font-mono text-[10px] text-slate-600">
+          <span className="font-mono text-[10px] text-faint">
             {name.length}/{NAME_MAX}
           </span>
         </div>
@@ -99,7 +99,7 @@ function EditForm({
       <div className="flex flex-col gap-1.5">
         <div className="flex items-center justify-between">
           <Label htmlFor="activity-notes">Notas</Label>
-          <span className="font-mono text-[10px] text-slate-600">
+          <span className="font-mono text-[10px] text-faint">
             {notes.length}/{NOTES_MAX}
           </span>
         </div>
@@ -155,7 +155,7 @@ export function EditActivityDialog({
           <DialogTitle>Editar actividad</DialogTitle>
           <DialogDescription>
             Cambia el nombre y añade notas personales. Se guardan en la columna{" "}
-            <code className="font-mono text-slate-400">metadata</code> de la actividad.
+            <code className="font-mono text-muted-foreground">metadata</code> de la actividad.
           </DialogDescription>
         </DialogHeader>
         <EditForm initialName={initialName} initialNotes={initialNotes} onSave={onSave} />

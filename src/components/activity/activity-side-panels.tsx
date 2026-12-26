@@ -3,6 +3,8 @@
 import type { ComponentType } from "react";
 import { Mountain, Trophy, Waves } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
+import { ChartInfo } from "@/components/charts/chart-info";
+import { CHART_GUIDES } from "@/lib/chart-guides";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import type { BestEffort, GradeBucket, ZoneBucket, ZoneSummary } from "@/lib/analytics/types";
 import {
@@ -63,33 +65,33 @@ export function BestEffortsCard({ efforts }: { efforts: BestEffort[] }) {
       </CardHeader>
       <CardContent className="pt-3">
         {efforts.length === 0 ? (
-          <div className="rounded-xl border border-dashed border-white/10 px-4 py-6 text-center">
-            <p className="text-xs font-medium text-slate-300">Sin marcas parciales</p>
-            <p className="mt-1 text-[11px] leading-relaxed text-slate-500">
+          <div className="rounded-xl border border-dashed border-border px-4 py-6 text-center">
+            <p className="text-xs font-medium text-foreground/80">Sin marcas parciales</p>
+            <p className="mt-1 text-[11px] leading-relaxed text-muted-foreground">
               La actividad no llega a 400 m o no tiene distancia suficiente.
             </p>
           </div>
         ) : (
-          <ul className="divide-y divide-white/[0.05]">
+          <ul className="divide-y divide-border">
             {efforts.map((effort) => (
               <li
                 key={effort.key}
                 className="flex items-center justify-between gap-3 py-2.5 first:pt-0 last:pb-0"
               >
                 <div className="min-w-0">
-                  <p className="flex items-center gap-1.5 text-[12.5px] font-medium text-slate-200">
+                  <p className="flex items-center gap-1.5 text-[12.5px] font-medium text-foreground">
                     <span className="h-3 w-[2px] rounded-full bg-primary/80" />
                     {effort.label}
                   </p>
-                  <p className="mt-0.5 pl-3.5 font-mono text-[10px] text-slate-500">
+                  <p className="mt-0.5 pl-3.5 font-mono text-[10px] text-muted-foreground">
                     {formatDistance(effort.startDistanceM)} → {formatDistance(effort.endDistanceM)}
                   </p>
                 </div>
                 <div className="shrink-0 text-right">
-                  <p className="font-numeric text-[15px] leading-none font-semibold text-white">
+                  <p className="font-numeric text-[15px] leading-none font-semibold text-foreground">
                     {formatClock(effort.durationS)}
                   </p>
-                  <p className="font-mono mt-1 text-[10px] text-cyan-300/80">
+                  <p className="font-mono mt-1 text-[10px] text-info">
                     {formatPaceValue(effort.paceSPerKm, "km")} /km
                   </p>
                 </div>
@@ -137,13 +139,13 @@ function ZoneBarRow({
   return (
     <div>
       <div className="mb-1.5 flex items-baseline justify-between">
-        <span className="text-[11px] font-medium text-slate-300">{label}</span>
-        <span className="font-numeric text-[10.5px] text-slate-500">
+        <span className="text-[11px] font-medium text-foreground/80">{label}</span>
+        <span className="font-numeric text-[10.5px] text-muted-foreground">
           {empty || totalSeconds <= 0 ? "Sin datos" : formatClock(totalSeconds)}
         </span>
       </div>
       <div
-        className="flex h-3.5 w-full overflow-hidden rounded-md bg-white/[0.05] ring-1 ring-white/[0.04] ring-inset"
+        className="flex h-3.5 w-full overflow-hidden rounded-md bg-surface-subtle ring-1 ring-border ring-inset"
         role="img"
         aria-label={zonesSummaryText(label, safeBuckets)}
       >
@@ -212,8 +214,9 @@ export function ZonesCard({ zones }: { zones: ZoneSummary | null | undefined }) 
   const gapTotal = safeZones.gap.reduce((sum, bucket) => sum + bucket.seconds, 0);
 
   return (
-    <Card className="panel">
-      <CardHeader className="pb-0">
+    <Card className="panel relative overflow-visible">
+      <ChartInfo guide={CHART_GUIDES.zones} className="absolute top-4 right-4 z-10" />
+      <CardHeader className="pb-0 pr-12">
         <PanelTitle
           icon={Waves}
           title="Zonas de intensidad"
@@ -224,10 +227,10 @@ export function ZonesCard({ zones }: { zones: ZoneSummary | null | undefined }) 
         {/* Porcentaje del entreno por zonas cardiacas */}
         <section aria-label="Porcentaje del entrenamiento por zonas cardiacas">
           <div className="mb-2 flex items-baseline justify-between gap-2">
-            <p className="font-mono text-[9px] tracking-[0.16em] text-slate-500 uppercase">
+            <p className="font-mono text-[9px] tracking-[0.16em] text-muted-foreground uppercase">
               Frecuencia cardíaca
             </p>
-            <span className="font-numeric text-[10px] text-slate-500">
+            <span className="font-numeric text-[10px] text-muted-foreground">
               {hrTotal > 0 ? formatClock(hrTotal) : "Sin datos"}
             </span>
           </div>
@@ -252,30 +255,30 @@ export function ZonesCard({ zones }: { zones: ZoneSummary | null | undefined }) 
                           style={{ backgroundColor: color }}
                           aria-hidden="true"
                         />
-                        <span className="font-mono shrink-0 text-[9.5px] text-slate-500">
+                        <span className="font-mono shrink-0 text-[9.5px] text-muted-foreground">
                           Z{bucket.zone}
                         </span>
-                        <span className="truncate text-[11px] font-medium text-slate-300">
+                        <span className="truncate text-[11px] font-medium text-foreground/80">
                           {name}
                         </span>
                         {range ? (
-                          <span className="font-mono shrink-0 text-[9px] text-slate-600">
+                          <span className="font-mono shrink-0 text-[9px] text-faint">
                             {range}
                           </span>
                         ) : null}
                       </span>
-                      <span className="font-numeric shrink-0 text-[11.5px] font-semibold text-slate-100">
+                      <span className="font-numeric shrink-0 text-[11.5px] font-semibold text-foreground">
                         {formatPercent(bucket.percent, 1)}
                       </span>
                     </div>
                     <div className="mt-1 flex items-center gap-2">
-                      <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-white/[0.05]">
+                      <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-surface-subtle">
                         <div
                           className="h-full rounded-full transition-[width]"
                           style={{ width: `${percent}%`, backgroundColor: color }}
                         />
                       </div>
-                      <span className="font-numeric w-11 shrink-0 text-right text-[9.5px] text-slate-500">
+                      <span className="font-numeric w-11 shrink-0 text-right text-[9.5px] text-muted-foreground">
                         {formatClock(bucket.seconds)}
                       </span>
                     </div>
@@ -284,28 +287,28 @@ export function ZonesCard({ zones }: { zones: ZoneSummary | null | undefined }) 
               })}
             </div>
           ) : (
-            <p className="rounded-lg border border-dashed border-white/10 px-3 py-2.5 text-[11px] leading-relaxed text-slate-500">
+            <p className="rounded-lg border border-dashed border-border px-3 py-2.5 text-[11px] leading-relaxed text-muted-foreground">
               Esta actividad no tiene datos de frecuencia cardíaca; no se puede calcular el
               porcentaje del entrenamiento por zonas cardiacas.
             </p>
           )}
         </section>
 
-        <div className="my-4 h-px bg-white/[0.05]" />
+        <div className="my-4 h-px bg-surface-subtle" />
 
         <div className="space-y-3.5">
           <ZoneBarRow label="Ritmo real" buckets={safeZones.pace} empty={paceTotal <= 0} />
           <ZoneBarRow label="Ritmo GAP" buckets={safeZones.gap} empty={gapTotal <= 0} />
         </div>
 
-        <div className="mt-4 flex flex-wrap gap-x-3 gap-y-1.5 border-t border-white/[0.05] pt-3">
+        <div className="mt-4 flex flex-wrap gap-x-3 gap-y-1.5 border-t border-border pt-3">
           {names.map((name, index) => (
-            <span key={`${name}-${index}`} className="inline-flex items-center gap-1.5 text-[10px] text-slate-400">
+            <span key={`${name}-${index}`} className="inline-flex items-center gap-1.5 text-[10px] text-muted-foreground">
               <span
                 className="size-2 rounded-[2px]"
                 style={{ backgroundColor: ZONE_COLORS[index] }}
               />
-              <span className="font-mono text-slate-500">Z{index + 1}</span>
+              <span className="font-mono text-muted-foreground">Z{index + 1}</span>
               {name}
             </span>
           ))}
@@ -322,8 +325,9 @@ export function ZonesCard({ zones }: { zones: ZoneSummary | null | undefined }) 
 export function GradeDistributionCard({ buckets }: { buckets: GradeBucket[] }) {
   const hasData = buckets.length > 0;
   return (
-    <Card className="panel">
-      <CardHeader className="flex flex-row items-start justify-between gap-2 pb-0">
+    <Card className="panel relative overflow-visible">
+      <ChartInfo guide={CHART_GUIDES.grade} className="absolute top-4 right-4 z-10" />
+      <CardHeader className="flex flex-row items-start justify-between gap-2 pr-12 pb-0">
         <PanelTitle
           icon={Mountain}
           title="Distribución por pendiente"
@@ -335,7 +339,7 @@ export function GradeDistributionCard({ buckets }: { buckets: GradeBucket[] }) {
       </CardHeader>
       <CardContent className="pt-4">
         {!hasData ? (
-          <p className="rounded-xl border border-dashed border-white/10 px-4 py-5 text-center text-[11px] text-slate-500">
+          <p className="rounded-xl border border-dashed border-border px-4 py-5 text-center text-[11px] text-muted-foreground">
             No hay datos de pendiente para esta actividad.
           </p>
         ) : (
@@ -357,20 +361,20 @@ export function GradeDistributionCard({ buckets }: { buckets: GradeBucket[] }) {
                   title={`${bucket.label} · ${formatClock(bucket.seconds)} · ${formatPercent(bucket.timePct, 1)} del tiempo · ${formatDistance(bucket.distanceM)}`}
                 >
                   <div className="flex items-baseline justify-between gap-2">
-                    <span className="flex min-w-0 items-center gap-1.5 text-[11.5px] text-slate-300">
+                    <span className="flex min-w-0 items-center gap-1.5 text-[11.5px] text-foreground/80">
                       <span
                         className="size-2 shrink-0 rounded-[2px]"
                         style={{ backgroundColor: color }}
                       />
                       <span className="truncate">{bucket.label}</span>
-                      <span className="font-mono shrink-0 text-[9.5px] text-slate-600">{range}</span>
+                      <span className="font-mono shrink-0 text-[9.5px] text-faint">{range}</span>
                     </span>
-                    <span className="font-numeric shrink-0 text-[11px] text-slate-200">
+                    <span className="font-numeric shrink-0 text-[11px] text-foreground">
                       {formatPercent(bucket.timePct, 0)}
                     </span>
                   </div>
                   <div className="mt-1 flex items-center gap-2">
-                    <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-white/[0.05]">
+                    <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-surface-subtle">
                       <div
                         className="h-full rounded-full"
                         style={{ width: `${width}%`, backgroundColor: color }}
@@ -378,8 +382,8 @@ export function GradeDistributionCard({ buckets }: { buckets: GradeBucket[] }) {
                     </div>
                     <span
                       className={cn(
-                        "font-numeric w-14 shrink-0 text-right text-[9.5px] text-slate-500",
-                        width === 0 && "text-slate-700",
+                        "font-numeric w-14 shrink-0 text-right text-[9.5px] text-muted-foreground",
+                        width === 0 && "text-faint",
                       )}
                     >
                       {formatDistance(bucket.distanceM)}
@@ -390,7 +394,7 @@ export function GradeDistributionCard({ buckets }: { buckets: GradeBucket[] }) {
             })}
           </div>
         )}
-        <div className="mt-3 flex items-center justify-between border-t border-white/[0.05] pt-2.5 font-mono text-[9.5px] text-slate-600">
+        <div className="mt-3 flex items-center justify-between border-t border-border pt-2.5 font-mono text-[9.5px] text-faint">
           <span>% tiempo en movimiento</span>
           <span>distancia recorrida</span>
         </div>

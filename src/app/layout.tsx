@@ -1,7 +1,14 @@
 import type { Metadata, Viewport } from "next";
+import { cookies } from "next/headers";
 import "maplibre-gl/dist/maplibre-gl.css";
 import "./globals.css";
-import { Toaster } from "sonner";
+import { ThemeProvider } from "@/components/theme/theme-provider";
+import {
+  ACCENT_COOKIE,
+  THEME_COOKIE,
+  normalizeAccent,
+  normalizeTheme,
+} from "@/lib/theme";
 
 export const metadata: Metadata = {
   title: {
@@ -15,30 +22,28 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: "#07090d",
-  colorScheme: "dark",
+  themeColor: "#0e1116",
   width: "device-width",
   initialScale: 1,
 };
 
-export default function RootLayout({ children }: { children: React.ReactNode }) {
+export default async function RootLayout({ children }: { children: React.ReactNode }) {
+  const cookieStore = await cookies();
+  const initialTheme = normalizeTheme(cookieStore.get(THEME_COOKIE)?.value);
+  const initialAccent = normalizeAccent(cookieStore.get(ACCENT_COOKIE)?.value);
+
   return (
-    <html lang="es" className="dark h-full antialiased">
+    <html
+      lang="es"
+      data-theme={initialTheme}
+      data-accent={initialAccent}
+      className="h-full antialiased"
+      suppressHydrationWarning
+    >
       <body className="flex min-h-full flex-col bg-background text-foreground">
-        {children}
-        <Toaster
-          theme="dark"
-          position="top-right"
-          richColors
-          closeButton
-          toastOptions={{
-            style: {
-              background: "#0d131c",
-              border: "1px solid #243042",
-              color: "#e9eef5",
-            },
-          }}
-        />
+        <ThemeProvider initialTheme={initialTheme} initialAccent={initialAccent}>
+          {children}
+        </ThemeProvider>
       </body>
     </html>
   );

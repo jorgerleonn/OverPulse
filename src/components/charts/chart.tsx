@@ -8,7 +8,7 @@ import dynamic from "next/dynamic";
  */
 export const Chart = dynamic(() => import("@/components/charts/echart").then((mod) => mod.EChart), {
   ssr: false,
-  loading: () => <div className="h-full w-full animate-pulse rounded-xl bg-white/[0.025]" />,
+  loading: () => <div className="h-full w-full animate-pulse rounded-xl bg-surface-subtle" />,
 });
 
 export type { EChartInstance, EChartProps } from "@/components/charts/echart";

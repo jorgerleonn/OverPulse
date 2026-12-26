@@ -1,94 +1,191 @@
 @import "tailwindcss";
 
-:root {
-  --radius: 0.75rem;
+/* ==========================================================================
+   OverPulse · Design tokens
+   - Tema: [data-theme="dark" | "light"] en <html>
+   - Acento: [data-accent="blue" | "emerald" | "terracotta" | "indigo"]
+   - Variables públicas requeridas: --accent, --bg-app, --bg-card, --border,
+     --text-main, --text-muted
+   ========================================================================== */
 
-  --background: #07090d;
-  --foreground: #e9eef5;
-  --card: #0c1118;
-  --card-foreground: #e9eef5;
-  --popover: #0f151e;
-  --popover-foreground: #e9eef5;
-  --primary: #fc5200;
-  --primary-foreground: #160800;
-  --secondary: #151c26;
-  --secondary-foreground: #dbe4ef;
-  --muted: #10161f;
-  --muted-foreground: #8996a8;
-  --accent: #17212d;
-  --accent-foreground: #f4f7fb;
-  --destructive: #ef4444;
-  --destructive-foreground: #fff1f1;
-  --border: #1c2532;
-  --input: #222d3c;
-  --ring: #ff6a2b;
+:root,
+[data-theme="dark"] {
+  color-scheme: dark;
 
-  --chart-1: #fc5200;
-  --chart-2: #22d3ee;
-  --chart-3: #a3e635;
-  --chart-4: #facc15;
-  --chart-5: #a78bfa;
+  --bg-app: #0e1116;
+  --bg-card: #151a21;
+  --bg-subtle: #1b222c;
+  --bg-hover: #222b37;
+  --bg-inset: #10151c;
 
-  --sidebar: #080b10;
-  --sidebar-foreground: #dbe4ef;
-  --sidebar-primary: #fc5200;
-  --sidebar-primary-foreground: #160800;
-  --sidebar-accent: #121a24;
-  --sidebar-accent-foreground: #f4f7fb;
-  --sidebar-border: #161f2b;
-  --sidebar-ring: #ff6a2b;
+  --border: #252e3a;
+  --border-subtle: #1d2530;
+  --border-strong: #344050;
+  --input: #252e3a;
+
+  --text-main: #e9eef5;
+  --text-muted: #98a4b5;
+  --text-faint: #6e7b8d;
+
+  --accent: #5b9cff;
+  --accent-hover: #79adff;
+  --accent-contrast: #07111f;
+  --accent-soft: color-mix(in srgb, var(--accent) 14%, transparent);
+  --accent-border: color-mix(in srgb, var(--accent) 38%, transparent);
+
+  --success: #3fbf8f;
+  --warning: #d9a441;
+  --danger: #e06c6c;
+  --info: #5aa7d6;
+  --chart-5-color: #a78bfa;
+
+  --chart-grid: rgba(255, 255, 255, 0.06);
+  --chart-axis: rgba(255, 255, 255, 0.14);
+  --chart-text: #8d99aa;
+  --chart-tooltip-bg: rgba(17, 24, 33, 0.97);
+  --chart-tooltip-border: #2a3442;
+  --chart-tooltip-text: #e9eef5;
+  --chart-muted: #7b8a9e;
+
+  --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.22), 0 10px 28px -24px rgba(0, 0, 0, 0.65);
+  --shadow-popover: 0 16px 40px -20px rgba(0, 0, 0, 0.75);
+  --map-bg: #0e1116;
+}
+
+[data-theme="dark"][data-accent="blue"] {
+  --accent: #5b9cff;
+  --accent-hover: #79adff;
+  --accent-contrast: #07111f;
+}
+[data-theme="dark"][data-accent="emerald"] {
+  --accent: #37b78c;
+  --accent-hover: #4fc9a2;
+  --accent-contrast: #04170f;
+}
+[data-theme="dark"][data-accent="terracotta"] {
+  --accent: #e0794f;
+  --accent-hover: #ec916b;
+  --accent-contrast: #1d0c06;
+}
+[data-theme="dark"][data-accent="indigo"] {
+  --accent: #8b95ff;
+  --accent-hover: #a5adff;
+  --accent-contrast: #080a20;
+}
+
+[data-theme="light"] {
+  color-scheme: light;
+
+  --bg-app: #f4f6f8;
+  --bg-card: #ffffff;
+  --bg-subtle: #eef1f5;
+  --bg-hover: #e5eaf0;
+  --bg-inset: #f7f8fa;
+
+  --border: #dfe4ea;
+  --border-subtle: #e9edf2;
+  --border-strong: #c8d0db;
+  --input: #d5dce5;
+
+  --text-main: #141a22;
+  --text-muted: #5d6877;
+  --text-faint: #8a94a3;
+
+  --accent: #2563eb;
+  --accent-hover: #1d4ed8;
+  --accent-contrast: #ffffff;
+  --accent-soft: color-mix(in srgb, var(--accent) 10%, transparent);
+  --accent-border: color-mix(in srgb, var(--accent) 32%, transparent);
+
+  --success: #087a5b;
+  --warning: #a16207;
+  --danger: #b42318;
+  --info: #0e6f96;
+  --chart-5-color: #6d28d9;
+
+  --chart-grid: #e7ebf0;
+  --chart-axis: #cfd6df;
+  --chart-text: #667085;
+  --chart-tooltip-bg: rgba(255, 255, 255, 0.98);
+  --chart-tooltip-border: #dfe4ea;
+  --chart-tooltip-text: #141a22;
+  --chart-muted: #667085;
+
+  --shadow-card: 0 1px 2px rgba(16, 24, 40, 0.04), 0 1px 3px rgba(16, 24, 40, 0.03);
+  --shadow-popover: 0 12px 32px -12px rgba(16, 24, 40, 0.18);
+  --map-bg: #e5e7eb;
+}
+
+[data-theme="light"][data-accent="blue"] {
+  --accent: #2563eb;
+  --accent-hover: #1d4ed8;
+  --accent-contrast: #ffffff;
+}
+[data-theme="light"][data-accent="emerald"] {
+  --accent: #047857;
+  --accent-hover: #036847;
+  --accent-contrast: #ffffff;
+}
+[data-theme="light"][data-accent="terracotta"] {
+  --accent: #b5461f;
+  --accent-hover: #9c3a18;
+  --accent-contrast: #ffffff;
+}
+[data-theme="light"][data-accent="indigo"] {
+  --accent: #4338ca;
+  --accent-hover: #3730a3;
+  --accent-contrast: #ffffff;
+}
+
+@theme inline {
+  --color-background: var(--bg-app);
+  --color-foreground: var(--text-main);
+  --color-card: var(--bg-card);
+  --color-card-foreground: var(--text-main);
+  --color-popover: var(--bg-card);
+  --color-popover-foreground: var(--text-main);
+  --color-primary: var(--accent);
+  --color-primary-foreground: var(--accent-contrast);
+  --color-secondary: var(--bg-subtle);
+  --color-secondary-foreground: var(--text-main);
+  --color-muted: var(--bg-subtle);
+  --color-muted-foreground: var(--text-muted);
+  --color-accent: var(--bg-hover);
+  --color-accent-foreground: var(--text-main);
+  --color-destructive: var(--danger);
+  --color-destructive-foreground: #ffffff;
+  --color-border: var(--border);
+  --color-border-subtle: var(--border-subtle);
+  --color-border-strong: var(--border-strong);
+  --color-input: var(--input);
+  --color-ring: var(--accent);
+  --color-faint: var(--text-faint);
+  --color-positive: var(--success);
+  --color-negative: var(--danger);
+  --color-warning: var(--warning);
+  --color-info: var(--info);
+  --color-surface-subtle: var(--bg-subtle);
+  --color-surface-hover: var(--bg-hover);
+  --color-surface-inset: var(--bg-inset);
+  --color-chart-1: var(--accent);
+  --color-chart-2: var(--info);
+  --color-chart-3: var(--success);
+  --color-chart-4: var(--warning);
+  --color-chart-5: var(--chart-5-color);
 
   --font-sans: "Inter", "Segoe UI Variable Text", "Segoe UI", system-ui, -apple-system,
     BlinkMacSystemFont, sans-serif;
   --font-mono: "JetBrains Mono", "Cascadia Code", "SFMono-Regular", Consolas, "Liberation Mono",
     monospace;
-}
-
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --color-card: var(--card);
-  --color-card-foreground: var(--card-foreground);
-  --color-popover: var(--popover);
-  --color-popover-foreground: var(--popover-foreground);
-  --color-primary: var(--primary);
-  --color-primary-foreground: var(--primary-foreground);
-  --color-secondary: var(--secondary);
-  --color-secondary-foreground: var(--secondary-foreground);
-  --color-muted: var(--muted);
-  --color-muted-foreground: var(--muted-foreground);
-  --color-accent: var(--accent);
-  --color-accent-foreground: var(--accent-foreground);
-  --color-destructive: var(--destructive);
-  --color-destructive-foreground: var(--destructive-foreground);
-  --color-border: var(--border);
-  --color-input: var(--input);
-  --color-ring: var(--ring);
-  --color-chart-1: var(--chart-1);
-  --color-chart-2: var(--chart-2);
-  --color-chart-3: var(--chart-3);
-  --color-chart-4: var(--chart-4);
-  --color-chart-5: var(--chart-5);
-  --color-sidebar: var(--sidebar);
-  --color-sidebar-foreground: var(--sidebar-foreground);
-  --color-sidebar-primary: var(--sidebar-primary);
-  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
-  --color-sidebar-accent: var(--sidebar-accent);
-  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
-  --color-sidebar-border: var(--sidebar-border);
-  --color-sidebar-ring: var(--sidebar-ring);
-
-  --font-sans: var(--font-sans);
-  --font-mono: var(--font-mono);
 
   --radius-sm: calc(var(--radius) - 4px);
   --radius-md: calc(var(--radius) - 2px);
   --radius-lg: var(--radius);
-  --radius-xl: calc(var(--radius) + 4px);
-  --radius-2xl: calc(var(--radius) + 10px);
+  --radius-xl: var(--radius);
+  --radius-2xl: calc(var(--radius) + 6px);
 
   --animate-pulse-slow: pulse-slow 3.2s ease-in-out infinite;
-  --animate-rise: rise 0.45s cubic-bezier(0.22, 1, 0.36, 1) both;
+  --animate-rise: rise 0.35s ease-out both;
   --animate-shimmer: shimmer 1.8s linear infinite;
 
   @keyframes pulse-slow {
@@ -100,18 +197,16 @@
       opacity: 1;
     }
   }
-
   @keyframes rise {
     from {
       opacity: 0;
-      transform: translateY(10px);
+      transform: translateY(6px);
     }
     to {
       opacity: 1;
       transform: translateY(0);
     }
   }
-
   @keyframes shimmer {
     from {
       background-position: 200% 0;
@@ -123,20 +218,23 @@
 }
 
 @layer base {
+  :root {
+    --radius: 0.75rem;
+  }
+
   * {
     border-color: var(--border);
-    outline-color: color-mix(in srgb, var(--ring) 55%, transparent);
+    outline-color: color-mix(in srgb, var(--accent) 55%, transparent);
   }
 
   html {
-    color-scheme: dark;
-    background-color: var(--background);
+    background-color: var(--bg-app);
     scroll-behavior: smooth;
   }
 
   body {
-    background-color: var(--background);
-    color: var(--foreground);
+    background-color: var(--bg-app);
+    color: var(--text-main);
     font-family: var(--font-sans);
     font-feature-settings: "cv02", "cv03", "cv04", "ss01";
     -webkit-font-smoothing: antialiased;
@@ -144,76 +242,74 @@
   }
 
   ::selection {
-    background: color-mix(in srgb, var(--primary) 45%, transparent);
-    color: #fff;
+    background: color-mix(in srgb, var(--accent) 26%, transparent);
+    color: var(--text-main);
   }
 
   button,
   [role="button"] {
     cursor: pointer;
   }
-
   button:disabled {
     cursor: not-allowed;
   }
 
-  /* Scrollbars */
   * {
     scrollbar-width: thin;
-    scrollbar-color: #263243 transparent;
+    scrollbar-color: color-mix(in srgb, var(--text-faint) 45%, transparent) transparent;
   }
   *::-webkit-scrollbar {
     width: 8px;
     height: 8px;
   }
   *::-webkit-scrollbar-thumb {
-    background: #263243;
+    background: color-mix(in srgb, var(--text-faint) 45%, transparent);
     border-radius: 999px;
   }
   *::-webkit-scrollbar-track {
     background: transparent;
   }
+
+  input[type="date"]::-webkit-calendar-picker-indicator,
+  input[type="datetime-local"]::-webkit-calendar-picker-indicator,
+  input[type="time"]::-webkit-calendar-picker-indicator {
+    opacity: 0.65;
+    cursor: pointer;
+  }
+  input[type="number"]::-webkit-inner-spin-button,
+  input[type="number"]::-webkit-outer-spin-button {
+    opacity: 0.3;
+  }
 }
 
 @layer utilities {
   .font-numeric {
-    font-family: var(--font-mono);
     font-variant-numeric: tabular-nums;
-    letter-spacing: -0.02em;
+    font-feature-settings: "tnum" 1, "ss01" 1;
+    letter-spacing: -0.01em;
   }
 
+  /* Las páginas nuevas no usan fondos decorativos; se neutralizan para el
+     resto de vistas sin tener que tocar cada nodo. */
   .telemetry-grid {
-    background-image:
-      linear-gradient(to right, rgba(255, 255, 255, 0.028) 1px, transparent 1px),
-      linear-gradient(to bottom, rgba(255, 255, 255, 0.028) 1px, transparent 1px);
-    background-size: 44px 44px;
+    display: none;
   }
-
   .surface-glow {
-    background:
-      radial-gradient(900px 360px at 12% -8%, rgba(252, 82, 0, 0.13), transparent 62%),
-      radial-gradient(700px 300px at 96% 0%, rgba(34, 211, 238, 0.08), transparent 60%);
+    background: none;
   }
 
   .panel {
-    border: 1px solid color-mix(in srgb, var(--border) 88%, transparent);
-    background:
-      linear-gradient(180deg, rgba(255, 255, 255, 0.025), rgba(255, 255, 255, 0) 38%),
-      var(--card);
-    box-shadow:
-      0 1px 0 0 rgba(255, 255, 255, 0.025) inset,
-      0 18px 50px -32px rgba(0, 0, 0, 0.9);
+    border: 1px solid var(--border);
+    background: var(--bg-card);
+    box-shadow: var(--shadow-card);
   }
 
   .text-gradient-orange {
-    background: linear-gradient(100deg, #ffb27a 0%, #fc5200 48%, #ff7a33 100%);
-    -webkit-background-clip: text;
-    background-clip: text;
-    color: transparent;
+    color: var(--accent);
   }
 
   .mask-fade-x {
-    mask-image: linear-gradient(to right, transparent, black 4%, black 96%, transparent);
+    mask-image: linear-gradient(to right, transparent, black 2%, black 98%, transparent);
   }
 
   .no-scrollbar::-webkit-scrollbar {
@@ -226,100 +322,89 @@
 }
 
 /* --------------------------------------------------------------------------
- * MapLibre dark chrome
+ * MapLibre chrome (adaptado al tema activo)
  * -------------------------------------------------------------------------- */
 .maplibregl-map {
   font-family: var(--font-sans);
-  background: #05070a;
+  background: var(--map-bg);
 }
 
 .maplibregl-ctrl-group {
-  background: rgba(10, 14, 20, 0.88) !important;
-  border: 1px solid rgba(255, 255, 255, 0.09);
+  background: color-mix(in srgb, var(--bg-card) 92%, transparent) !important;
+  border: 1px solid var(--border) !important;
   border-radius: 10px !important;
-  box-shadow: 0 10px 28px -12px rgba(0, 0, 0, 0.9) !important;
+  box-shadow: var(--shadow-card) !important;
   overflow: hidden;
-  backdrop-filter: blur(10px);
+  backdrop-filter: blur(8px);
 }
 
 .maplibregl-ctrl-group button {
   background: transparent !important;
-  border-color: rgba(255, 255, 255, 0.07) !important;
+  border-color: var(--border) !important;
 }
 
 .maplibregl-ctrl-group button + button {
-  border-top: 1px solid rgba(255, 255, 255, 0.07) !important;
+  border-top: 1px solid var(--border) !important;
 }
 
-.maplibregl-ctrl-group button span {
+[data-theme="dark"] .maplibregl-ctrl-group button span {
   filter: invert(0.86);
 }
 
 .maplibregl-ctrl-group button:hover {
-  background: rgba(255, 255, 255, 0.07) !important;
+  background: var(--bg-hover) !important;
 }
 
 .maplibregl-ctrl-attrib {
-  background: rgba(7, 9, 13, 0.72) !important;
-  color: #7b8798 !important;
+  background: color-mix(in srgb, var(--bg-card) 82%, transparent) !important;
+  color: var(--text-muted) !important;
   font-size: 10px !important;
   border-radius: 8px 0 0 0 !important;
   backdrop-filter: blur(6px);
 }
 
 .maplibregl-ctrl-attrib a {
-  color: #9aa7b8 !important;
+  color: var(--text-main) !important;
 }
 
 .maplibregl-ctrl-scale {
-  background: rgba(7, 9, 13, 0.7) !important;
-  border-color: rgba(255, 255, 255, 0.3) !important;
-  color: #d6dfea !important;
+  background: color-mix(in srgb, var(--bg-card) 82%, transparent) !important;
+  border-color: var(--border-strong) !important;
+  color: var(--text-main) !important;
   font-family: var(--font-mono);
   font-size: 10px !important;
 }
 
 .maplibregl-popup-content {
-  background: #0d131c !important;
-  color: #e9eef5 !important;
-  border: 1px solid #243042;
+  background: var(--bg-card) !important;
+  color: var(--text-main) !important;
+  border: 1px solid var(--border);
   border-radius: 10px !important;
   padding: 10px 12px !important;
-  box-shadow: 0 16px 40px -16px rgba(0, 0, 0, 0.9);
+  box-shadow: var(--shadow-popover);
   font-family: var(--font-sans);
 }
 
 .maplibregl-popup-tip {
-  border-top-color: #0d131c !important;
-  border-bottom-color: #0d131c !important;
+  border-top-color: var(--bg-card) !important;
+  border-bottom-color: var(--bg-card) !important;
 }
 
 /* ECharts tooltip */
 .op-tooltip {
   border-radius: 10px;
-  border: 1px solid #263345;
-  background: rgba(10, 15, 22, 0.96);
-  box-shadow: 0 18px 44px -18px rgba(0, 0, 0, 0.95);
-  color: #e9eef5;
+  border: 1px solid var(--chart-tooltip-border);
+  background: var(--chart-tooltip-bg);
+  box-shadow: var(--shadow-popover);
+  color: var(--chart-tooltip-text);
   font-family: var(--font-sans);
   font-size: 12px;
   padding: 10px 12px;
-  backdrop-filter: blur(10px);
+  backdrop-filter: blur(8px);
 }
 
-/* Native date inputs on dark surfaces */
-input[type="date"]::-webkit-calendar-picker-indicator,
-input[type="datetime-local"]::-webkit-calendar-picker-indicator,
-input[type="time"]::-webkit-calendar-picker-indicator {
-  filter: invert(0.8);
-  opacity: 0.7;
-  cursor: pointer;
-}
-
-input[type="number"]::-webkit-inner-spin-button,
-input[type="number"]::-webkit-outer-spin-button {
-  opacity: 0.35;
-}
+/* Chrome del mapa oscuro: dentro del canvas el estilo base puede ser oscuro
+   aunque la app esté en modo claro; los controles ya siguen los tokens. */
 
 @keyframes op-fade-in {
   from {

@@ -4,19 +4,18 @@ import { cva, type VariantProps } from "class-variance-authority";
 import { cn } from "@/lib/utils";
 
 const buttonVariants = cva(
-  "inline-flex shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-lg text-sm font-semibold transition-all outline-none select-none focus-visible:ring-2 focus-visible:ring-ring/60 focus-visible:ring-offset-2 focus-visible:ring-offset-background disabled:pointer-events-none disabled:opacity-45 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
+  "inline-flex shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-lg text-sm font-medium transition-colors outline-none select-none focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:ring-offset-2 focus-visible:ring-offset-background disabled:pointer-events-none disabled:opacity-45 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
   {
     variants: {
       variant: {
-        default:
-          "bg-primary text-primary-foreground shadow-[0_10px_30px_-12px_rgba(252,82,0,0.95)] hover:bg-[#ff6a24] active:bg-[#e84a00]",
-        secondary: "bg-secondary text-secondary-foreground hover:bg-secondary/80",
+        default: "bg-primary text-primary-foreground hover:bg-primary/90 active:bg-primary/80",
+        secondary: "bg-secondary text-secondary-foreground hover:bg-secondary/75",
         outline:
-          "border border-border bg-background/40 text-foreground hover:border-white/20 hover:bg-accent/80",
-        ghost: "text-muted-foreground hover:bg-accent/70 hover:text-foreground",
+          "border border-border bg-card text-foreground hover:border-border-strong hover:bg-surface-subtle",
+        ghost: "text-muted-foreground hover:bg-surface-hover hover:text-foreground",
         destructive:
           "bg-destructive/90 text-destructive-foreground hover:bg-destructive focus-visible:ring-destructive/50",
-        success: "bg-emerald-500/90 text-emerald-950 hover:bg-emerald-400",
+        success: "bg-positive/90 text-foreground hover:bg-positive",
         link: "text-primary underline-offset-4 hover:underline",
       },
       size: {

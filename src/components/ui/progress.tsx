@@ -15,13 +15,13 @@ function Progress({ className, value, indicatorClassName, ...props }: ProgressPr
       aria-valuemax={100}
       aria-valuenow={safe ?? undefined}
       data-slot="progress"
-      className={cn("relative h-2 w-full overflow-hidden rounded-full bg-white/8", className)}
+      className={cn("relative h-2 w-full overflow-hidden rounded-full bg-surface-subtle", className)}
       {...props}
     >
       <div
         data-slot="progress-indicator"
         className={cn(
-          "h-full rounded-full bg-gradient-to-r from-[#ff8a4c] via-primary to-[#ffb27a] transition-[width] duration-300 ease-out",
+          "h-full rounded-full bg-primary transition-[width] duration-300 ease-out",
           indicatorClassName,
         )}
         style={{ width: safe === null ? "35%" : `${safe}%` }}

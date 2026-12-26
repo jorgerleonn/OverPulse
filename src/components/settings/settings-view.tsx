@@ -249,7 +249,7 @@ function parseSettingsForm(
 function FieldError({ message }: { message?: string }) {
   if (!message) return null;
   return (
-    <p role="alert" className="text-[10.5px] leading-relaxed text-red-300">
+    <p role="alert" className="text-[10.5px] leading-relaxed text-negative">
       {message}
     </p>
   );
@@ -563,7 +563,7 @@ export function SettingsView({ settings, isDemo }: SettingsViewProps) {
                       aria-invalid={Boolean(errors.maxHr)}
                     />
                     <FieldError message={errors.maxHr} />
-                    <p className="text-[10.5px] leading-relaxed text-slate-500">
+                    <p className="text-[10.5px] leading-relaxed text-muted-foreground">
                       Referencia para zonas y TRIMP. Rango 120–240.
                     </p>
                   </div>
@@ -583,7 +583,7 @@ export function SettingsView({ settings, isDemo }: SettingsViewProps) {
                       aria-invalid={Boolean(errors.restHr)}
                     />
                     <FieldError message={errors.restHr} />
-                    <p className="text-[10.5px] leading-relaxed text-slate-500">
+                    <p className="text-[10.5px] leading-relaxed text-muted-foreground">
                       Tómalo al despertar. Debe quedar al menos 20 ppm por debajo de la máxima.
                     </p>
                   </div>
@@ -602,7 +602,7 @@ export function SettingsView({ settings, isDemo }: SettingsViewProps) {
                       className={cn("font-mono", errors.thresholdPace && "border-destructive")}
                     />
                     <FieldError message={errors.thresholdPace} />
-                    <p className="text-[10.5px] leading-relaxed text-slate-500">
+                    <p className="text-[10.5px] leading-relaxed text-muted-foreground">
                       Formato <span className="font-mono">m:ss</span> (4:30 = 270 s/km). Se guarda
                       siempre por kilómetro; las zonas de ritmo se derivan de aquí.
                     </p>
@@ -622,7 +622,7 @@ export function SettingsView({ settings, isDemo }: SettingsViewProps) {
                         <SelectItem value="mi">Millas (mi)</SelectItem>
                       </SelectContent>
                     </Select>
-                    <p className="text-[10.5px] leading-relaxed text-slate-500">
+                    <p className="text-[10.5px] leading-relaxed text-muted-foreground">
                       Afecta a splits, ritmos mostrados y resúmenes. El umbral sigue en min/km.
                     </p>
                   </div>
@@ -659,24 +659,24 @@ export function SettingsView({ settings, isDemo }: SettingsViewProps) {
                   {form.hrZoneStarts.map((value, index) => (
                     <div
                       key={`hr-zone-${index}`}
-                      className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-3 rounded-xl border border-white/[0.06] bg-white/[0.018] px-3 py-2.5 sm:grid-cols-[auto_minmax(0,1fr)_auto_128px]"
+                      className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-3 rounded-xl border border-border bg-surface-subtle px-3 py-2.5 sm:grid-cols-[auto_minmax(0,1fr)_auto_128px]"
                     >
                       <span
                         className="size-2.5 shrink-0 rounded-[3px]"
                         style={{ backgroundColor: ZONE_COLORS[index] }}
                       />
                       <div className="min-w-0">
-                        <p className="text-[12.5px] font-medium text-slate-200">
-                          <span className="font-mono mr-1.5 text-[10.5px] text-slate-500">
+                        <p className="text-[12.5px] font-medium text-foreground">
+                          <span className="font-mono mr-1.5 text-[10.5px] text-muted-foreground">
                             Z{index + 1}
                           </span>
                           {HR_ZONE_NAMES[index]}
                         </p>
-                        <p className="font-mono mt-0.5 text-[10px] text-slate-500">
+                        <p className="font-mono mt-0.5 text-[10px] text-muted-foreground">
                           {zoneRanges[index]}
                         </p>
                       </div>
-                      <span className="hidden font-mono text-[9px] tracking-wider text-slate-600 uppercase sm:block">
+                      <span className="hidden font-mono text-[9px] tracking-wider text-faint uppercase sm:block">
                         Inicio
                       </span>
                       <div className="flex items-center gap-1.5">
@@ -695,7 +695,7 @@ export function SettingsView({ settings, isDemo }: SettingsViewProps) {
                             errors.hrZones && "border-destructive",
                           )}
                         />
-                        <span className="text-[10px] text-slate-500">ppm</span>
+                        <span className="text-[10px] text-muted-foreground">ppm</span>
                       </div>
                     </div>
                   ))}
@@ -703,7 +703,7 @@ export function SettingsView({ settings, isDemo }: SettingsViewProps) {
                 <div className="mt-2.5">
                   <FieldError message={errors.hrZones} />
                 </div>
-                <p className="mt-2 text-[10.5px] leading-relaxed text-slate-500">
+                <p className="mt-2 text-[10.5px] leading-relaxed text-muted-foreground">
                   La zona 1 recoge cualquier pulso por debajo de su inicio. Las zonas de ritmo no se
                   editan a mano: se recalculan con el umbral (129 / 114 / 106 / 100 %).
                 </p>
@@ -743,7 +743,7 @@ export function SettingsView({ settings, isDemo }: SettingsViewProps) {
                       aria-invalid={Boolean(errors.minMovingSpeed)}
                     />
                     <FieldError message={errors.minMovingSpeed} />
-                    <p className="text-[10.5px] leading-relaxed text-slate-500">
+                    <p className="text-[10.5px] leading-relaxed text-muted-foreground">
                       Por debajo de esta velocidad la muestra cuenta como parada. 0,8 m/s equivale a
                       20:50 min/km; súbelo si tus GPS hacen deriva al estar quieto.
                     </p>
@@ -764,7 +764,7 @@ export function SettingsView({ settings, isDemo }: SettingsViewProps) {
                       aria-invalid={Boolean(errors.gradeWindow)}
                     />
                     <FieldError message={errors.gradeWindow} />
-                    <p className="text-[10.5px] leading-relaxed text-slate-500">
+                    <p className="text-[10.5px] leading-relaxed text-muted-foreground">
                       Distancia sobre la que se calcula la pendiente. Nunca punto a punto: 30 m es
                       un buen equilibrio para GAP y colores del mapa.
                     </p>
@@ -785,7 +785,7 @@ export function SettingsView({ settings, isDemo }: SettingsViewProps) {
                       aria-invalid={Boolean(errors.elevSmoothWindow)}
                     />
                     <FieldError message={errors.elevSmoothWindow} />
-                    <p className="text-[10.5px] leading-relaxed text-slate-500">
+                    <p className="text-[10.5px] leading-relaxed text-muted-foreground">
                       Media móvil centrada sobre las muestras (número impar). 5 suaviza el ruido del
                       altímetro sin borrar colinas cortas.
                     </p>
@@ -806,7 +806,7 @@ export function SettingsView({ settings, isDemo }: SettingsViewProps) {
                       aria-invalid={Boolean(errors.elevHysteresis)}
                     />
                     <FieldError message={errors.elevHysteresis} />
-                    <p className="text-[10.5px] leading-relaxed text-slate-500">
+                    <p className="text-[10.5px] leading-relaxed text-muted-foreground">
                       Solo se confirma D+ o D− cuando la altitud se aleja este umbral del último
                       extremo. 2 m evita inflar el desnivel por ruido; 0 = sin filtro.
                     </p>
@@ -831,7 +831,7 @@ export function SettingsView({ settings, isDemo }: SettingsViewProps) {
               {isDirty ? (
                 <Badge variant="warning">Cambios sin guardar</Badge>
               ) : (
-                <span className="inline-flex items-center gap-1.5 text-[11px] text-emerald-300/80">
+                <span className="inline-flex items-center gap-1.5 text-[11px] text-positive">
                   <CheckCircle2 className="size-3.5" />
                   {isDemo
                     ? "Ajustes aplicados en esta sesión demo"
@@ -839,7 +839,7 @@ export function SettingsView({ settings, isDemo }: SettingsViewProps) {
                 </span>
               )}
               {Object.keys(errors).length > 0 && (
-                <span className="inline-flex items-center gap-1.5 text-[11px] text-red-300">
+                <span className="inline-flex items-center gap-1.5 text-[11px] text-negative">
                   <AlertTriangle className="size-3.5" /> Corrige los campos marcados
                 </span>
               )}
@@ -888,7 +888,7 @@ export function SettingsView({ settings, isDemo }: SettingsViewProps) {
               </CardHeader>
               <CardContent className="space-y-4 pt-4">
                 <div>
-                  <p className="mb-2 font-mono text-[9px] tracking-[0.18em] text-slate-500 uppercase">
+                  <p className="mb-2 font-mono text-[9px] tracking-[0.18em] text-muted-foreground uppercase">
                     Frecuencia cardíaca
                   </p>
                   <ul className="space-y-1.5">
@@ -897,15 +897,15 @@ export function SettingsView({ settings, isDemo }: SettingsViewProps) {
                         key={`preview-hr-${index}`}
                         className="flex items-center justify-between gap-3 text-[11.5px]"
                       >
-                        <span className="flex min-w-0 items-center gap-2 text-slate-300">
+                        <span className="flex min-w-0 items-center gap-2 text-foreground/80">
                           <span
                             className="size-2 shrink-0 rounded-[2px]"
                             style={{ backgroundColor: ZONE_COLORS[index] }}
                           />
-                          <span className="font-mono text-[10px] text-slate-500">Z{index + 1}</span>
+                          <span className="font-mono text-[10px] text-muted-foreground">Z{index + 1}</span>
                           <span className="truncate">{zone.name}</span>
                         </span>
-                        <span className="font-numeric shrink-0 text-slate-200">
+                        <span className="font-numeric shrink-0 text-foreground">
                           {hrRangeLabel(zone)}
                         </span>
                       </li>
@@ -913,10 +913,10 @@ export function SettingsView({ settings, isDemo }: SettingsViewProps) {
                   </ul>
                 </div>
 
-                <div className="h-px bg-white/[0.055]" />
+                <div className="h-px bg-surface-subtle" />
 
                 <div>
-                  <p className="mb-2 font-mono text-[9px] tracking-[0.18em] text-slate-500 uppercase">
+                  <p className="mb-2 font-mono text-[9px] tracking-[0.18em] text-muted-foreground uppercase">
                     Ritmo y GAP · desde umbral {previewSettings ? formatClock(previewSettings.thresholdPaceSPerKm) : "—"} /km
                   </p>
                   <ul className="space-y-1.5">
@@ -925,46 +925,46 @@ export function SettingsView({ settings, isDemo }: SettingsViewProps) {
                         key={`preview-pace-${index}`}
                         className="flex items-center justify-between gap-3 text-[11.5px]"
                       >
-                        <span className="flex min-w-0 items-center gap-2 text-slate-300">
+                        <span className="flex min-w-0 items-center gap-2 text-foreground/80">
                           <span
                             className="size-2 shrink-0 rounded-[2px]"
                             style={{ backgroundColor: ZONE_COLORS[index] }}
                           />
-                          <span className="font-mono text-[10px] text-slate-500">Z{index + 1}</span>
+                          <span className="font-mono text-[10px] text-muted-foreground">Z{index + 1}</span>
                           <span className="truncate">{zone.name}</span>
                         </span>
-                        <span className="font-numeric shrink-0 text-slate-200">
+                        <span className="font-numeric shrink-0 text-foreground">
                           {paceRangeLabel(zone)}
                         </span>
                       </li>
                     ))}
                   </ul>
-                  <p className="mt-2 text-[10px] leading-relaxed text-slate-600">
+                  <p className="mt-2 text-[10px] leading-relaxed text-faint">
                     Zonas de ritmo calculadas con los factores 129 / 114 / 106 / 100 % del umbral.
                   </p>
                 </div>
               </CardContent>
             </Card>
 
-            <Card id="recalcular" className="border-white/[0.07] bg-white/[0.02]">
+            <Card id="recalcular" className="border-border bg-surface-subtle">
               <CardContent className="space-y-3 p-4">
-                <div className="flex items-center gap-2 text-[12.5px] font-semibold text-slate-100">
+                <div className="flex items-center gap-2 text-[12.5px] font-semibold text-foreground">
                   <RefreshCw className="size-4 text-primary" />
                   Recalcular actividades existentes
                 </div>
-                <p className="text-[11.5px] leading-relaxed text-slate-500">
+                <p className="text-[11.5px] leading-relaxed text-muted-foreground">
                   Aplica los ajustes guardados a todas tus actividades: splits, GAP, zonas,
                   best efforts, TRIMP, rTSS y decoupling. No modifica el FIT original ni los
                   streams crudos.
                 </p>
 
                 {isDirty && (
-                  <p className="rounded-lg border border-amber-400/20 bg-amber-400/[0.06] px-3 py-2 text-[11px] leading-relaxed text-amber-200">
+                  <p className="rounded-lg border border-warning/30 bg-warning px-3 py-2 text-[11px] leading-relaxed text-warning">
                     Tienes cambios sin guardar. Guarda primero para recalcular con ellos.
                   </p>
                 )}
                 {isDemo && (
-                  <p className="rounded-lg border border-white/[0.07] bg-white/[0.025] px-3 py-2 text-[11px] leading-relaxed text-slate-400">
+                  <p className="rounded-lg border border-border bg-surface-subtle px-3 py-2 text-[11px] leading-relaxed text-muted-foreground">
                     En modo demo el recálculo masivo está desactivado.
                   </p>
                 )}
@@ -982,27 +982,27 @@ export function SettingsView({ settings, isDemo }: SettingsViewProps) {
                 </Button>
 
                 {(recalc.active || recalc.finished) && (
-                  <div className="space-y-2 rounded-xl border border-white/[0.06] bg-black/20 p-3">
+                  <div className="space-y-2 rounded-xl border border-border bg-surface-subtle p-3">
                     <div className="flex items-center justify-between gap-3 text-[11px]">
-                      <span className="text-slate-400">
+                      <span className="text-muted-foreground">
                         {recalc.active
                           ? "Procesando actividades…"
                           : recalc.failed > 0
                             ? "Recálculo terminado con incidencias"
                             : "Recálculo completado"}
                       </span>
-                      <span className="font-numeric text-slate-300">
+                      <span className="font-numeric text-foreground/80">
                         {recalc.processed}
                         {recalc.total !== null ? ` / ${recalc.total}` : ""}
                       </span>
                     </div>
                     <Progress value={recalcPercent} aria-label="Progreso del recálculo" />
-                    <p className="text-[10.5px] text-slate-500">
-                      Actualizadas: <span className="font-numeric text-emerald-300">{recalc.updated}</span>
+                    <p className="text-[10.5px] text-muted-foreground">
+                      Actualizadas: <span className="font-numeric text-positive">{recalc.updated}</span>
                       {recalc.failed > 0 && (
                         <>
                           {" "}· Con error:{" "}
-                          <span className="font-numeric text-red-300">{recalc.failed}</span>
+                          <span className="font-numeric text-negative">{recalc.failed}</span>
                         </>
                       )}
                     </p>
@@ -1011,26 +1011,26 @@ export function SettingsView({ settings, isDemo }: SettingsViewProps) {
               </CardContent>
             </Card>
 
-            <div className="rounded-xl border border-white/[0.055] bg-white/[0.012] p-4 text-[10.5px] leading-relaxed text-slate-500">
-              <p className="mb-1.5 font-mono text-[9px] tracking-[0.18em] text-slate-500 uppercase">
+            <div className="rounded-xl border border-border bg-surface-subtle p-4 text-[10.5px] leading-relaxed text-muted-foreground">
+              <p className="mb-1.5 font-mono text-[9px] tracking-[0.18em] text-muted-foreground uppercase">
                 Cómo se calcula
               </p>
               <ul className="space-y-1.5">
                 <li>
-                  <span className="text-slate-300">GAP:</span> coste de Minetti normalizado por
+                  <span className="text-foreground/80">GAP:</span> coste de Minetti normalizado por
                   Cr(0)=3,6, con pendiente limitada a ±45 %.
                 </li>
                 <li>
-                  <span className="text-slate-300">Pendiente:</span> diferencia de elevación
+                  <span className="text-foreground/80">Pendiente:</span> diferencia de elevación
                   suavizada sobre la ventana de distancia elegida.
                 </li>
                 <li>
-                  <span className="text-slate-300">Carga:</span> TRIMP = minutos · HRr · 0,64 ·
+                  <span className="text-foreground/80">Carga:</span> TRIMP = minutos · HRr · 0,64 ·
                   e^(1,92·HRr) (si hay FC) y rTSS = horas · IF² · 100 con IF = velocidad GAP /
                   umbral.
                 </li>
                 <li>
-                  <span className="text-slate-300">Forma:</span> CTL (EWMA 42 d), ATL (EWMA 7 d),
+                  <span className="text-foreground/80">Forma:</span> CTL (EWMA 42 d), ATL (EWMA 7 d),
                   TSB = CTL − ATL.
                 </li>
               </ul>
@@ -1038,9 +1038,9 @@ export function SettingsView({ settings, isDemo }: SettingsViewProps) {
           </aside>
         </form>
 
-        <p className="mt-6 text-center text-[10px] text-slate-700">
+        <p className="mt-6 text-center text-[10px] text-faint">
           OverPulse · los ajustes se guardan por usuario (filtrados por user_id) en{" "}
-          <code className="font-mono text-slate-600">user_settings</code>
+          <code className="font-mono text-faint">user_settings</code>
         </p>
       </div>
     </div>

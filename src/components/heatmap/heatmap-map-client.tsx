@@ -5,10 +5,11 @@ import { Camera, Loader2, MapPinOff, RefreshCw } from "lucide-react";
 import * as maplibregl from "maplibre-gl";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
-import { getPublicEnv } from "@/lib/env";
+import { getPublicEnv, resolveMapStyleUrl } from "@/lib/env";
+import { useTheme } from "@/components/theme/theme-provider";
 import {
   EMPTY_HEATMAP,
-  HEATMAP_PALETTES,
+  getHeatmapPalette,
   smoothHeatmapCollection,
   type HeatmapBounds,
   type HeatmapFeatureCollection,
@@ -92,8 +93,10 @@ export function HeatmapMap({
   const onViewportRef = React.useRef(onViewportChange);
   const [ready, setReady] = React.useState(false);
   const [mapError, setMapError] = React.useState(false);
-  const styleUrl = getPublicEnv().mapStyleUrl;
-  const palette = HEATMAP_PALETTES[paletteId];
+  const { theme, accentOption } = useTheme();
+  const accentHex = theme === "dark" ? accentOption.dark : accentOption.light;
+  const styleUrl = resolveMapStyleUrl(theme, getPublicEnv().mapStyleUrl);
+  const palette = getHeatmapPalette(paletteId, accentHex, theme);
   const featureCount = features.features.length;
   // En Trazados se suavizan las polilíneas (~2× puntos) para que las esquinas
   // de la geometría simplificada no se vean como segmentos rectos. En
@@ -233,7 +236,7 @@ export function HeatmapMap({
       setPaintProperty: (layer: string, name: string, value: unknown) => void;
       setLayoutProperty: (layer: string, name: string, value: unknown) => void;
     };
-    const active = HEATMAP_PALETTES[paletteId];
+    const active = getHeatmapPalette(paletteId, accentHex, theme);
 
     try {
       if (mode === "tracks") {
@@ -306,7 +309,17 @@ export function HeatmapMap({
     } catch {
       // El estilo puede estar recargándose; el siguiente efecto lo reaplica.
     }
-  }, [ready, mode, paletteId, lineOpacity, heatRadius, heatIntensity, heatOpacity]);
+  }, [
+    ready,
+    mode,
+    paletteId,
+    accentHex,
+    theme,
+    lineOpacity,
+    heatRadius,
+    heatIntensity,
+    heatOpacity,
+  ]);
 
   /* ------------------------------ Export PNG ----------------------------- */
   const handleExport = () => {
@@ -331,7 +344,7 @@ export function HeatmapMap({
   const showEmpty = ready && !loading && !error && featureCount === 0;
 
   return (
-    <div className={cn("relative h-full w-full overflow-hidden bg-[#05070a]", className)}>
+    <div className={cn("relative h-full w-full overflow-hidden bg-background", className)}>
       <div className="absolute inset-0">
         <div
           ref={containerRef}
@@ -349,7 +362,7 @@ export function HeatmapMap({
           variant="secondary"
           onClick={handleExport}
           disabled={!ready}
-          className="border border-white/10 bg-[#0b1119]/85 text-slate-100 shadow-xl backdrop-blur-md hover:bg-[#141d29]"
+          className="border border-border bg-card text-foreground shadow-xl backdrop-blur-md hover:bg-[#141d29]"
         >
           <Camera className="size-3.5" /> Exportar PNG
         </Button>
@@ -357,7 +370,7 @@ export function HeatmapMap({
 
       {/* Leyenda */}
       {ready && (
-        <div className="pointer-events-none absolute bottom-9 left-3 z-10 max-w-[240px] rounded-xl border border-white/10 bg-[#070b11]/88 px-3 py-2 shadow-2xl backdrop-blur-md">
+        <div className="pointer-events-none absolute bottom-9 left-3 z-10 max-w-[240px] rounded-xl border border-border bg-card px-3 py-2 shadow-2xl backdrop-blur-md">
           {mode === "tracks" ? (
             <>
               <div className="flex items-center gap-2">
@@ -371,30 +384,30 @@ export function HeatmapMap({
                     style={{ backgroundColor: palette.lineColor }}
                   />
                 </span>
-                <span className="font-mono text-[9px] tracking-[0.14em] text-slate-300 uppercase">
+                <span className="font-mono text-[9px] tracking-[0.14em] text-foreground/80 uppercase">
                   Trazados · {palette.label}
                 </span>
               </div>
-              <p className="mt-1 text-[10px] text-slate-500">
+              <p className="mt-1 text-[10px] text-muted-foreground">
                 Opacidad {Math.round(lineOpacity * 100)} % · las rutas repetidas brillan más
               </p>
             </>
           ) : (
             <>
-              <p className="font-mono text-[9px] tracking-[0.14em] text-slate-300 uppercase">
+              <p className="font-mono text-[9px] tracking-[0.14em] text-foreground/80 uppercase">
                 Densidad · {palette.label}
               </p>
               <div
-                className="mt-1.5 h-2 w-full rounded-full ring-1 ring-white/10"
+                className="mt-1.5 h-2 w-full rounded-full ring-1 ring-border"
                 style={{ background: palette.gradientCss }}
               />
-              <div className="mt-1 flex justify-between font-mono text-[9px] text-slate-500">
+              <div className="mt-1 flex justify-between font-mono text-[9px] text-muted-foreground">
                 <span>baja</span>
                 <span>alta</span>
               </div>
             </>
           )}
-          <p className="mt-1.5 border-t border-white/[0.06] pt-1.5 font-mono text-[9px] text-slate-500">
+          <p className="mt-1.5 border-t border-border pt-1.5 font-mono text-[9px] text-muted-foreground">
             {featureCount} {featureCount === 1 ? "ruta" : "rutas"} en el mapa
           </p>
         </div>
@@ -402,7 +415,7 @@ export function HeatmapMap({
 
       {/* Cargando rutas */}
       {loading && (
-        <div className="pointer-events-none absolute top-16 left-1/2 z-10 flex -translate-x-1/2 items-center gap-2 rounded-full border border-white/10 bg-[#0b1119]/92 px-3.5 py-1.5 text-[11px] whitespace-nowrap text-slate-200 shadow-xl backdrop-blur-md">
+        <div className="pointer-events-none absolute top-16 left-1/2 z-10 flex -translate-x-1/2 items-center gap-2 rounded-full border border-border bg-card px-3.5 py-1.5 text-[11px] whitespace-nowrap text-foreground shadow-xl backdrop-blur-md">
           <Loader2 className="size-3.5 animate-spin text-primary" /> Cargando rutas…
         </div>
       )}
@@ -411,9 +424,9 @@ export function HeatmapMap({
       {error && !loading && (
         <div
           role="alert"
-          className="absolute top-16 left-1/2 z-20 w-[min(92%,390px)] -translate-x-1/2 rounded-xl border border-red-400/25 bg-[#190d0d]/96 p-3.5 text-center shadow-2xl backdrop-blur-md"
+          className="absolute top-16 left-1/2 z-20 w-[min(92%,390px)] -translate-x-1/2 rounded-xl border border-negative/30 bg-card p-3.5 text-center shadow-2xl backdrop-blur-md"
         >
-          <p className="text-[12.5px] font-medium text-red-100">{error}</p>
+          <p className="text-[12.5px] font-medium text-negative">{error}</p>
           <Button type="button" size="sm" variant="outline" onClick={onRetry} className="mt-2.5">
             <RefreshCw className="size-3.5" /> Reintentar
           </Button>
@@ -422,12 +435,12 @@ export function HeatmapMap({
 
       {/* Sin resultados */}
       {showEmpty && (
-        <div className="pointer-events-none absolute top-1/2 left-1/2 z-10 w-[min(88%,340px)] -translate-x-1/2 -translate-y-1/2 rounded-xl border border-white/10 bg-[#0b1119]/88 p-4 text-center shadow-2xl backdrop-blur-md">
-          <MapPinOff className="mx-auto size-5 text-slate-500" />
-          <p className="mt-2 text-[12.5px] font-medium text-slate-200">
+        <div className="pointer-events-none absolute top-1/2 left-1/2 z-10 w-[min(88%,340px)] -translate-x-1/2 -translate-y-1/2 rounded-xl border border-border bg-card p-4 text-center shadow-2xl backdrop-blur-md">
+          <MapPinOff className="mx-auto size-5 text-muted-foreground" />
+          <p className="mt-2 text-[12.5px] font-medium text-foreground">
             Sin rutas en esta zona con los filtros actuales
           </p>
-          <p className="mt-1 text-[11px] leading-relaxed text-slate-500">
+          <p className="mt-1 text-[11px] leading-relaxed text-muted-foreground">
             Aleja el mapa, desactiva «Solo zona visible» o amplía los filtros del panel.
           </p>
         </div>
@@ -435,8 +448,8 @@ export function HeatmapMap({
 
       {/* Cargando mapa base */}
       {!ready && !mapError && (
-        <div className="pointer-events-none absolute inset-0 z-10 flex items-center justify-center bg-[#05070a]/70">
-          <div className="flex items-center gap-2 rounded-full border border-white/10 bg-[#0b1119]/90 px-3.5 py-2 text-xs text-slate-300 shadow-xl backdrop-blur">
+        <div className="pointer-events-none absolute inset-0 z-10 flex items-center justify-center bg-background">
+          <div className="flex items-center gap-2 rounded-full border border-border bg-card px-3.5 py-2 text-xs text-foreground/80 shadow-xl backdrop-blur">
             <Loader2 className="size-3.5 animate-spin text-primary" /> Cargando mapa…
           </div>
         </div>
@@ -444,12 +457,12 @@ export function HeatmapMap({
 
       {/* Error del mapa base */}
       {mapError && (
-        <div className="absolute inset-0 z-20 flex flex-col items-center justify-center gap-2 bg-[#070b11] px-6 text-center">
-          <MapPinOff className="size-5 text-slate-500" />
-          <p className="text-[13px] font-medium text-slate-300">No se pudo cargar el mapa base</p>
-          <p className="max-w-sm text-[11px] leading-relaxed text-slate-500">
+        <div className="absolute inset-0 z-20 flex flex-col items-center justify-center gap-2 bg-card px-6 text-center">
+          <MapPinOff className="size-5 text-muted-foreground" />
+          <p className="text-[13px] font-medium text-foreground/80">No se pudo cargar el mapa base</p>
+          <p className="max-w-sm text-[11px] leading-relaxed text-muted-foreground">
             Comprueba tu conexión o la variable{" "}
-            <code className="font-mono text-slate-400">NEXT_PUBLIC_MAP_STYLE_URL</code>.
+            <code className="font-mono text-muted-foreground">NEXT_PUBLIC_MAP_STYLE_URL</code>.
           </p>
         </div>
       )}

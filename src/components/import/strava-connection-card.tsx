@@ -78,11 +78,11 @@ function rateLimitText(rateLimit: StravaRateLimit | null): string | null {
 
 function StatCell({ label, value, tone }: { label: string; value: number; tone?: string }) {
   return (
-    <div className="rounded-lg border border-white/[0.055] bg-black/20 px-2 py-1.5 text-center">
-      <p className={cn("font-numeric text-[15px] leading-none font-semibold text-white", tone)}>
+    <div className="rounded-lg border border-border bg-surface-subtle px-2 py-1.5 text-center">
+      <p className={cn("font-numeric text-[15px] leading-none font-semibold text-foreground", tone)}>
         {formatNumber(value)}
       </p>
-      <p className="mt-1 text-[9px] tracking-[0.1em] text-slate-500 uppercase">{label}</p>
+      <p className="mt-1 text-[9px] tracking-[0.1em] text-muted-foreground uppercase">{label}</p>
     </div>
   );
 }
@@ -315,21 +315,21 @@ export function StravaConnectionCard({ initialStatus }: StravaConnectionCardProp
   const header = (
     <div className="flex items-start justify-between gap-3">
       <div className="flex items-start gap-2.5">
-        <span className="mt-0.5 flex size-8 shrink-0 items-center justify-center rounded-xl border border-[#fc4b00]/25 bg-[#fc4b00]/10 text-[#ff8a4c]">
+        <span className="mt-0.5 flex size-8 shrink-0 items-center justify-center rounded-xl border border-primary/25 bg-primary/10 text-primary">
           <Link2 className="size-4" />
         </span>
         <div>
-          <p className="font-mono text-[9px] tracking-[0.2em] text-[#ff8a4c] uppercase">
+          <p className="font-mono text-[9px] tracking-[0.2em] text-primary uppercase">
             OAuth oficial
           </p>
-          <p className="mt-0.5 text-[15px] leading-tight font-semibold tracking-tight text-white">
+          <p className="mt-0.5 text-[15px] leading-tight font-semibold tracking-tight text-foreground">
             Strava
           </p>
         </div>
       </div>
       {status.connected ? (
         <Badge variant="success">
-          <span className="size-1.5 rounded-full bg-emerald-300" /> Conectado
+          <span className="size-1.5 rounded-full bg-positive" /> Conectado
         </Badge>
       ) : (
         <Badge variant="outline">No conectado</Badge>
@@ -345,44 +345,44 @@ export function StravaConnectionCard({ initialStatus }: StravaConnectionCardProp
         {/* Sin configuración de Strava */}
         {!status.configured && (
           <>
-            <p className="text-[11.5px] leading-relaxed text-slate-400">
+            <p className="text-[11.5px] leading-relaxed text-muted-foreground">
               La sincronización oficial es opcional: sin API key la app funciona al 100 % con
-              archivos <code className="font-mono text-[10.5px] text-slate-200">.fit</code> y el ZIP
+              archivos <code className="font-mono text-[10.5px] text-foreground">.fit</code> y el ZIP
               de Strava.
             </p>
-            <div className="rounded-xl border border-white/[0.06] bg-white/[0.02] p-3">
-              <p className="text-[11px] font-medium text-slate-300">Para activarla:</p>
-              <ol className="mt-1.5 space-y-1 text-[10.5px] leading-relaxed text-slate-500">
+            <div className="rounded-xl border border-border bg-surface-subtle p-3">
+              <p className="text-[11px] font-medium text-foreground/80">Para activarla:</p>
+              <ol className="mt-1.5 space-y-1 text-[10.5px] leading-relaxed text-muted-foreground">
                 <li>
-                  <span className="font-mono text-slate-400">01</span> Crea una app gratuita en{" "}
+                  <span className="font-mono text-muted-foreground">01</span> Crea una app gratuita en{" "}
                   <a
                     href="https://www.strava.com/settings/api"
                     target="_blank"
                     rel="noreferrer noopener"
-                    className="text-[#ff9a63] underline decoration-[#ff9a63]/30 underline-offset-2 hover:decoration-[#ff9a63]"
+                    className="text-primary underline decoration-[#ff9a63]/30 underline-offset-2 hover:decoration-[#ff9a63]"
                   >
                     strava.com/settings/api
                   </a>
                   .
                 </li>
                 <li>
-                  <span className="font-mono text-slate-400">02</span> Añade a{" "}
-                  <code className="font-mono text-slate-400">.env.local</code>{" "}
-                  <code className="font-mono text-[10px] text-slate-300">STRAVA_CLIENT_ID</code>,{" "}
-                  <code className="font-mono text-[10px] text-slate-300">STRAVA_CLIENT_SECRET</code>{" "}
+                  <span className="font-mono text-muted-foreground">02</span> Añade a{" "}
+                  <code className="font-mono text-muted-foreground">.env.local</code>{" "}
+                  <code className="font-mono text-[10px] text-foreground/80">STRAVA_CLIENT_ID</code>,{" "}
+                  <code className="font-mono text-[10px] text-foreground/80">STRAVA_CLIENT_SECRET</code>{" "}
                   y la base de datos (
-                  <code className="font-mono text-[10px] text-slate-300">DATABASE_URL</code>).
+                  <code className="font-mono text-[10px] text-foreground/80">DATABASE_URL</code>).
                 </li>
                 <li>
-                  <span className="font-mono text-slate-400">03</span> Callback domain: tu dominio (o{" "}
-                  <code className="font-mono text-slate-400">localhost</code>).
+                  <span className="font-mono text-muted-foreground">03</span> Callback domain: tu dominio (o{" "}
+                  <code className="font-mono text-muted-foreground">localhost</code>).
                 </li>
               </ol>
             </div>
             <Button type="button" className="w-full" disabled>
               <ExternalLink className="size-4" /> Conectar con Strava
             </Button>
-            <p className="text-[10px] leading-relaxed text-slate-600">
+            <p className="text-[10px] leading-relaxed text-faint">
               Sin cookies de sesión ni scraping: solo se usa la API oficial con OAuth 2.0.
             </p>
           </>
@@ -396,10 +396,10 @@ export function StravaConnectionCard({ initialStatus }: StravaConnectionCardProp
               <div>
                 <AlertTitle>Falta configuración de servidor</AlertTitle>
                 <AlertDescription>
-                  <code className="font-mono text-amber-100">STRAVA_CLIENT_ID</code> y{" "}
-                  <code className="font-mono text-amber-100">STRAVA_CLIENT_SECRET</code> están
+                  <code className="font-mono text-warning">STRAVA_CLIENT_ID</code> y{" "}
+                  <code className="font-mono text-warning">STRAVA_CLIENT_SECRET</code> están
                   presentes, pero la sincronización necesita PostgreSQL configurado{" "}
-                  (<code className="font-mono text-amber-100">DATABASE_URL</code>) para custodiar los
+                  (<code className="font-mono text-warning">DATABASE_URL</code>) para custodiar los
                   tokens en el servidor.
                 </AlertDescription>
               </div>
@@ -413,25 +413,25 @@ export function StravaConnectionCard({ initialStatus }: StravaConnectionCardProp
         {/* Configurado, sin conexión */}
         {status.configured && status.serverReady && !status.connected && (
           <>
-            <p className="text-[11.5px] leading-relaxed text-slate-400">
+            <p className="text-[11.5px] leading-relaxed text-muted-foreground">
               Conecta tu cuenta para importar actividades y streams automáticamente. Solo se piden
-              permisos de lectura (<code className="font-mono text-[10.5px] text-slate-300">read</code>,{" "}
-              <code className="font-mono text-[10.5px] text-slate-300">activity:read_all</code>).
+              permisos de lectura (<code className="font-mono text-[10.5px] text-foreground/80">read</code>,{" "}
+              <code className="font-mono text-[10.5px] text-foreground/80">activity:read_all</code>).
             </p>
             <Button asChild className="w-full">
               <a href="/api/strava/auth">
                 <ExternalLink className="size-4" /> Conectar con Strava
               </a>
             </Button>
-            <div className="flex items-start gap-2 rounded-lg border border-white/[0.055] bg-white/[0.018] p-2.5 text-[10px] leading-relaxed text-slate-500">
-              <ShieldCheck className="mt-0.5 size-3.5 shrink-0 text-emerald-400/80" />
+            <div className="flex items-start gap-2 rounded-lg border border-border bg-surface-subtle p-2.5 text-[10px] leading-relaxed text-muted-foreground">
+              <ShieldCheck className="mt-0.5 size-3.5 shrink-0 text-positive" />
               <p>
                 Los tokens se guardan en la tabla privada `strava_connections` de tu PostgreSQL,
                 accesible solo desde Route Handlers del servidor; el refresh token se renueva
                 automáticamente. Puedes desconectar cuando quieras.
               </p>
             </div>
-            <p className="text-[10px] leading-relaxed text-slate-600">
+            <p className="text-[10px] leading-relaxed text-faint">
               Strava limita las llamadas por app (aprox. 100 cada 15 min y 1.000 al día). La sync
               va por lotes, respeta HTTP 429 con backoff y cada actividad nueva consume 2 llamadas
               (detalle + streams).
@@ -443,34 +443,34 @@ export function StravaConnectionCard({ initialStatus }: StravaConnectionCardProp
         {status.connected && (
           <>
             <div className="grid grid-cols-2 gap-2 text-[11px]">
-              <div className="rounded-lg border border-white/[0.055] bg-white/[0.02] px-2.5 py-2">
-                <p className="font-mono text-[8.5px] tracking-[0.14em] text-slate-500 uppercase">
+              <div className="rounded-lg border border-border bg-surface-subtle px-2.5 py-2">
+                <p className="font-mono text-[8.5px] tracking-[0.14em] text-muted-foreground uppercase">
                   Atleta
                 </p>
-                <p className="font-numeric mt-0.5 truncate text-slate-200">
+                <p className="font-numeric mt-0.5 truncate text-foreground">
                   {status.athleteId ?? "—"}
                 </p>
               </div>
-              <div className="rounded-lg border border-white/[0.055] bg-white/[0.02] px-2.5 py-2">
-                <p className="font-mono text-[8.5px] tracking-[0.14em] text-slate-500 uppercase">
+              <div className="rounded-lg border border-border bg-surface-subtle px-2.5 py-2">
+                <p className="font-mono text-[8.5px] tracking-[0.14em] text-muted-foreground uppercase">
                   Actividades Strava
                 </p>
-                <p className="font-numeric mt-0.5 text-slate-200">
+                <p className="font-numeric mt-0.5 text-foreground">
                   {formatNumber(status.activityCount)}
                 </p>
               </div>
-              <div className="col-span-2 rounded-lg border border-white/[0.055] bg-white/[0.02] px-2.5 py-2">
-                <p className="flex items-center gap-1.5 font-mono text-[8.5px] tracking-[0.14em] text-slate-500 uppercase">
+              <div className="col-span-2 rounded-lg border border-border bg-surface-subtle px-2.5 py-2">
+                <p className="flex items-center gap-1.5 font-mono text-[8.5px] tracking-[0.14em] text-muted-foreground uppercase">
                   <Clock className="size-3" /> Última sincronización
                 </p>
-                <p className="mt-0.5 text-slate-300">
+                <p className="mt-0.5 text-foreground/80">
                   {status.lastSyncedAt ? formatDateTime(status.lastSyncedAt) : "Aún no sincronizada"}
                 </p>
               </div>
             </div>
 
             {status.scope && (
-              <p className="truncate font-mono text-[9.5px] text-slate-600" title={status.scope}>
+              <p className="truncate font-mono text-[9.5px] text-faint" title={status.scope}>
                 scope: {status.scope}
               </p>
             )}
@@ -501,15 +501,15 @@ export function StravaConnectionCard({ initialStatus }: StravaConnectionCardProp
             {rangeOpen && (
               <form
                 onSubmit={handleRangeSubmit}
-                className="space-y-2.5 rounded-xl border border-white/[0.07] bg-black/20 p-3"
+                className="space-y-2.5 rounded-xl border border-border bg-surface-subtle p-3"
               >
-                <p className="text-[11px] leading-relaxed text-slate-400">
+                <p className="text-[11px] leading-relaxed text-muted-foreground">
                   Vuelve a descargar detalle y streams de las actividades de Strava dentro del
                   rango y actualiza sus métricas.
                 </p>
                 <div className="grid grid-cols-2 gap-2">
                   <div className="space-y-1">
-                    <Label htmlFor="strava-from" className="text-[10px] text-slate-400">
+                    <Label htmlFor="strava-from" className="text-[10px] text-muted-foreground">
                       Desde
                     </Label>
                     <Input
@@ -522,7 +522,7 @@ export function StravaConnectionCard({ initialStatus }: StravaConnectionCardProp
                     />
                   </div>
                   <div className="space-y-1">
-                    <Label htmlFor="strava-to" className="text-[10px] text-slate-400">
+                    <Label htmlFor="strava-to" className="text-[10px] text-muted-foreground">
                       Hasta
                     </Label>
                     <Input
@@ -536,7 +536,7 @@ export function StravaConnectionCard({ initialStatus }: StravaConnectionCardProp
                   </div>
                 </div>
                 {rangeInvalid && (
-                  <p className="text-[10.5px] text-red-300">
+                  <p className="text-[10.5px] text-negative">
                     La fecha inicial debe ser anterior o igual a la final.
                   </p>
                 )}
@@ -558,15 +558,15 @@ export function StravaConnectionCard({ initialStatus }: StravaConnectionCardProp
 
             {/* Progreso / resultado de la sincronización */}
             {(syncing || summary || syncError || retryInfo) && (
-              <div className="space-y-2.5 rounded-xl border border-white/[0.065] bg-white/[0.02] p-3" aria-live="polite">
+              <div className="space-y-2.5 rounded-xl border border-border bg-surface-subtle p-3" aria-live="polite">
                 <div className="flex items-center justify-between gap-2 text-[11px]">
-                  <span className="inline-flex items-center gap-1.5 font-medium text-slate-200">
+                  <span className="inline-flex items-center gap-1.5 font-medium text-foreground">
                     {syncing ? (
                       <Loader2 className="size-3.5 animate-spin text-primary" />
                     ) : syncError ? (
-                      <AlertTriangle className="size-3.5 text-red-300" />
+                      <AlertTriangle className="size-3.5 text-negative" />
                     ) : (
-                      <CheckCircle2 className="size-3.5 text-emerald-300" />
+                      <CheckCircle2 className="size-3.5 text-positive" />
                     )}
                     {syncing
                       ? syncMode === "range"
@@ -577,14 +577,14 @@ export function StravaConnectionCard({ initialStatus }: StravaConnectionCardProp
                         : "Sincronización finalizada"}
                   </span>
                   {syncing && summary && (
-                    <span className="font-mono text-[9.5px] text-slate-500">
+                    <span className="font-mono text-[9.5px] text-muted-foreground">
                       página {summary.page}
                     </span>
                   )}
                 </div>
 
                 {retryInfo && (
-                  <div className="rounded-lg border border-amber-400/25 bg-amber-400/[0.07] px-2.5 py-2 text-[10.5px] leading-relaxed text-amber-200">
+                  <div className="rounded-lg border border-warning/30 bg-warning px-2.5 py-2 text-[10.5px] leading-relaxed text-warning">
                     Strava respondió 429 (límite de peticiones). Reintentando en {retryInfo.seconds} s
                     · intento {retryInfo.attempt}/3.
                   </div>
@@ -593,12 +593,12 @@ export function StravaConnectionCard({ initialStatus }: StravaConnectionCardProp
                 {summary && (summary.processed > 0 || summary.created + summary.updated + summary.skipped > 0) && (
                   <>
                     <div className="grid grid-cols-4 gap-1.5">
-                      <StatCell label="Nuevas" value={summary.created} tone="text-emerald-300" />
-                      <StatCell label="Actual." value={summary.updated} tone="text-cyan-300" />
-                      <StatCell label="Omitidas" value={summary.skipped} tone="text-amber-200" />
-                      <StatCell label="Errores" value={summary.failed} tone="text-red-300" />
+                      <StatCell label="Nuevas" value={summary.created} tone="text-positive" />
+                      <StatCell label="Actual." value={summary.updated} tone="text-info" />
+                      <StatCell label="Omitidas" value={summary.skipped} tone="text-warning" />
+                      <StatCell label="Errores" value={summary.failed} tone="text-negative" />
                     </div>
-                    <p className="text-[10px] text-slate-500">
+                    <p className="text-[10px] text-muted-foreground">
                       {formatNumber(summary.processed)} actividades procesadas en este lote
                       {syncing ? "; continúa con el siguiente…" : "."}
                     </p>
@@ -606,7 +606,7 @@ export function StravaConnectionCard({ initialStatus }: StravaConnectionCardProp
                 )}
 
                 {summary && summary.errors.length > 0 && (
-                  <ul className="space-y-1 text-[10px] leading-relaxed text-amber-200/80">
+                  <ul className="space-y-1 text-[10px] leading-relaxed text-warning">
                     {summary.errors.slice(0, 3).map((message) => (
                       <li key={message}>· {message}</li>
                     ))}
@@ -614,7 +614,7 @@ export function StravaConnectionCard({ initialStatus }: StravaConnectionCardProp
                 )}
 
                 {syncError && (
-                  <div className="rounded-lg border border-red-400/25 bg-red-500/[0.07] px-2.5 py-2 text-[10.5px] leading-relaxed text-red-200">
+                  <div className="rounded-lg border border-negative/30 bg-negative px-2.5 py-2 text-[10.5px] leading-relaxed text-negative">
                     {syncError}
                   </div>
                 )}
@@ -622,14 +622,14 @@ export function StravaConnectionCard({ initialStatus }: StravaConnectionCardProp
             )}
 
             {/* Rate limits */}
-            <div className="rounded-lg border border-white/[0.055] bg-white/[0.015] p-2.5 text-[10px] leading-relaxed text-slate-500">
-              <p className="inline-flex items-center gap-1.5 font-medium text-slate-400">
+            <div className="rounded-lg border border-border bg-surface-subtle p-2.5 text-[10px] leading-relaxed text-muted-foreground">
+              <p className="inline-flex items-center gap-1.5 font-medium text-muted-foreground">
                 <Info className="size-3" /> Límites de la API de Strava
               </p>
               <p className="mt-1">
                 {limitText ? (
                   <>
-                    Último uso leído: <span className="font-mono text-slate-300">{limitText}</span>.
+                    Último uso leído: <span className="font-mono text-foreground/80">{limitText}</span>.
                   </>
                 ) : (
                   <>Se leen las cabeceras X-RateLimit-Usage / X-RateLimit-Limit en cada llamada.</>
@@ -645,13 +645,13 @@ export function StravaConnectionCard({ initialStatus }: StravaConnectionCardProp
                 type="button"
                 onClick={() => setConfirmDisconnect(true)}
                 disabled={syncing || disconnecting}
-                className="inline-flex items-center gap-1.5 rounded text-[11px] text-slate-500 transition-colors hover:text-red-300 focus-visible:ring-2 focus-visible:ring-ring/40 focus-visible:outline-none disabled:opacity-40"
+                className="inline-flex items-center gap-1.5 rounded text-[11px] text-muted-foreground transition-colors hover:text-negative focus-visible:ring-2 focus-visible:ring-ring/40 focus-visible:outline-none disabled:opacity-40"
               >
                 <Trash2 className="size-3.5" /> Desconectar Strava
               </button>
             ) : (
-              <div className="space-y-2 rounded-xl border border-red-400/20 bg-red-500/[0.045] p-3">
-                <p className="text-[11px] leading-relaxed text-red-100/90">
+              <div className="space-y-2 rounded-xl border border-negative/30 bg-negative p-3">
+                <p className="text-[11px] leading-relaxed text-negative">
                   Se borrarán los tokens de Strava. Tus actividades ya sincronizadas se conservan.
                 </p>
                 <div className="flex gap-2">
@@ -683,7 +683,7 @@ export function StravaConnectionCard({ initialStatus }: StravaConnectionCardProp
               </div>
             )}
 
-            <p className="text-[10px] leading-relaxed text-slate-600">
+            <p className="text-[10px] leading-relaxed text-faint">
               Última actividad:{" "}
               {status.lastSyncedAt
                 ? formatDateShort(status.lastSyncedAt)

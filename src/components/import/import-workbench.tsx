@@ -197,10 +197,10 @@ function Stepper({ phase }: { phase: ImportPhase }) {
               className={cn(
                 "flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11px] font-medium transition-colors sm:px-3",
                 current
-                  ? "border-primary/40 bg-primary/10 text-[#ffb38a]"
+                  ? "border-primary/40 bg-primary/10 text-primary"
                   : done
-                    ? "border-emerald-400/20 bg-emerald-400/[0.07] text-emerald-300"
-                    : "border-white/[0.07] bg-white/[0.02] text-slate-500",
+                    ? "border-positive/30 bg-positive text-positive"
+                    : "border-border bg-surface-subtle text-muted-foreground",
               )}
               aria-current={current ? "step" : undefined}
             >
@@ -214,7 +214,7 @@ function Stepper({ phase }: { phase: ImportPhase }) {
                 aria-hidden="true"
                 className={cn(
                   "h-px w-3 sm:w-6",
-                  index < active ? "bg-emerald-400/30" : "bg-white/10",
+                  index < active ? "bg-positive" : "bg-surface-subtle",
                 )}
               />
             )}
@@ -270,14 +270,14 @@ function RowStatusDetail({
   if (row.status === "duplicate") {
     return (
       <div className="mt-1 max-w-[230px] space-y-0.5">
-        <p className="text-[11px] leading-snug text-amber-200/85">
+        <p className="text-[11px] leading-snug text-warning">
           {row.duplicateLabel ?? "Ya existe en tu historial"}
         </p>
         {isStoredUuid(row.existingActivityId) && row.duplicateReason !== "batch_duplicate" && (
           <Link
             href={`/activities/${row.existingActivityId}`}
             onClick={onNavigate}
-            className="inline-flex items-center gap-0.5 text-[11px] font-medium text-amber-100 underline decoration-amber-300/30 underline-offset-4 hover:decoration-amber-200"
+            className="inline-flex items-center gap-0.5 text-[11px] font-medium text-warning underline decoration-amber-300/30 underline-offset-4 hover:decoration-amber-200"
           >
             Ver actividad existente <ArrowRight className="size-3" />
           </Link>
@@ -287,11 +287,11 @@ function RowStatusDetail({
   }
   if (row.status === "error" || row.status === "failed") {
     return (
-      <p className="mt-1 max-w-[260px] text-[11px] leading-snug text-red-300/85">{row.error}</p>
+      <p className="mt-1 max-w-[260px] text-[11px] leading-snug text-negative">{row.error}</p>
     );
   }
   if (row.status === "saved") {
-    return <p className="mt-1 text-[11px] text-emerald-300/70">FIT original guardado en tu servidor</p>;
+    return <p className="mt-1 text-[11px] text-positive">FIT original guardado en tu servidor</p>;
   }
   return null;
 }
@@ -308,19 +308,19 @@ function StatCard({
   tone: "orange" | "green" | "amber" | "red" | "neutral";
 }) {
   const toneClass: Record<typeof tone, string> = {
-    orange: "border-primary/25 bg-primary/[0.06] text-[#ffb38a]",
-    green: "border-emerald-400/20 bg-emerald-400/[0.055] text-emerald-300",
-    amber: "border-amber-400/20 bg-amber-400/[0.055] text-amber-300",
-    red: "border-red-400/20 bg-red-500/[0.055] text-red-300",
-    neutral: "border-white/[0.07] bg-white/[0.025] text-slate-300",
+    orange: "border-primary/25 bg-primary/[0.06] text-primary",
+    green: "border-positive/30 bg-positive text-positive",
+    amber: "border-warning/30 bg-warning text-warning",
+    red: "border-negative/30 bg-negative text-negative",
+    neutral: "border-border bg-surface-subtle text-foreground/80",
   };
   return (
     <div className={cn("rounded-xl border px-3.5 py-3", toneClass[tone])}>
       <p className="text-[10px] font-medium tracking-[0.12em] text-current/70 uppercase">{label}</p>
-      <p className="font-numeric mt-1 text-[22px] leading-none font-semibold text-white">
+      <p className="font-numeric mt-1 text-[22px] leading-none font-semibold text-foreground">
         {value}
       </p>
-      {hint ? <p className="mt-1.5 text-[11px] text-slate-400">{hint}</p> : null}
+      {hint ? <p className="mt-1.5 text-[11px] text-muted-foreground">{hint}</p> : null}
     </div>
   );
 }
@@ -710,10 +710,10 @@ export function ImportWorkbench({ isDemo, settings }: ImportWorkbenchProps) {
   return (
     <section className="panel overflow-hidden rounded-2xl" aria-label="Importador de actividades">
       {/* Cabecera con pasos */}
-      <div className="flex flex-col gap-3 border-b border-white/[0.06] px-5 py-4 sm:flex-row sm:items-center sm:justify-between">
+      <div className="flex flex-col gap-3 border-b border-border px-5 py-4 sm:flex-row sm:items-center sm:justify-between">
         <Stepper phase={phase} />
-        <div className="flex items-center gap-2 text-[11px] text-slate-500">
-          <ShieldCheck className="size-3.5 text-emerald-400/80" />
+        <div className="flex items-center gap-2 text-[11px] text-muted-foreground">
+          <ShieldCheck className="size-3.5 text-positive" />
           Procesado local en tu navegador
         </div>
       </div>
@@ -730,8 +730,8 @@ export function ImportWorkbench({ isDemo, settings }: ImportWorkbenchProps) {
               className={cn(
                 "relative overflow-hidden rounded-2xl border border-dashed p-6 text-center transition-all duration-200 sm:p-9",
                 dragActive
-                  ? "scale-[1.005] border-primary bg-primary/[0.09] shadow-[0_0_0_6px_rgba(252,82,0,0.08),inset_0_0_60px_rgba(252,82,0,0.08)]"
-                  : "border-white/12 bg-[radial-gradient(ellipse_at_top,rgba(252,82,0,0.07),transparent_62%),rgba(255,255,255,0.018)] hover:border-primary/45",
+                  ? "scale-[1.005] border-primary bg-primary/[0.09] shadow-none"
+                  : "border-border bg-[radial-gradient(ellipse_at_top,rgba(252,82,0,0.07),transparent_62%),rgba(255,255,255,0.018)] hover:border-primary/45",
               )}
             >
               <div
@@ -740,45 +740,45 @@ export function ImportWorkbench({ isDemo, settings }: ImportWorkbenchProps) {
               />
               <div className="relative mx-auto flex max-w-xl flex-col items-center">
                 <div className="relative mb-5">
-                  <span className="absolute inset-0 -m-3 rounded-2xl border border-white/[0.05]" />
-                  <span className="absolute inset-0 -m-6 rounded-3xl border border-white/[0.025]" />
+                  <span className="absolute inset-0 -m-3 rounded-2xl border border-border" />
+                  <span className="absolute inset-0 -m-6 rounded-3xl border border-border" />
                   <span
                     className={cn(
-                      "relative flex size-16 items-center justify-center rounded-2xl border border-white/10 bg-gradient-to-br from-[#1a2330] to-[#0c1118] shadow-[0_24px_50px_-24px_rgba(0,0,0,0.95)] transition-transform duration-200",
+                      "relative flex size-16 items-center justify-center rounded-2xl border border-border bg-gradient-to-br from-[#1a2330] to-[#0c1118] shadow-[var(--shadow-card)] transition-transform duration-200",
                       dragActive && "scale-110",
                     )}
                   >
                     <UploadCloud
                       className={cn(
                         "size-7 transition-colors",
-                        dragActive ? "text-primary" : "text-[#ff9a63]",
+                        dragActive ? "text-primary" : "text-primary",
                       )}
                     />
                   </span>
                 </div>
 
-                <h2 className="text-xl font-semibold tracking-tight text-white sm:text-[22px]">
+                <h2 className="text-xl font-semibold tracking-tight text-foreground sm:text-[22px]">
                   {dragActive
                     ? "Suelta para analizar tus actividades"
                     : "Arrastra tus archivos .fit o el ZIP de Strava"}
                 </h2>
-                <p className="mt-2 max-w-md text-[13px] leading-relaxed text-slate-400">
-                  Acepta <span className="font-mono text-[12px] text-slate-200">.fit</span>,{" "}
-                  <span className="font-mono text-[12px] text-slate-200">.fit.gz</span> y el{" "}
-                  <span className="font-mono text-[12px] text-slate-200">.zip</span> de exportación
+                <p className="mt-2 max-w-md text-[13px] leading-relaxed text-muted-foreground">
+                  Acepta <span className="font-mono text-[12px] text-foreground">.fit</span>,{" "}
+                  <span className="font-mono text-[12px] text-foreground">.fit.gz</span> y el{" "}
+                  <span className="font-mono text-[12px] text-foreground">.zip</span> de exportación
                   oficial de Strava. Si el ZIP incluye{" "}
-                  <span className="font-mono text-[12px] text-slate-200">activities.csv</span>, se
+                  <span className="font-mono text-[12px] text-foreground">activities.csv</span>, se
                   usan los nombres y tipos reales.
                 </p>
 
                 <div className="mt-5 flex flex-wrap items-center justify-center gap-2">
-                  <span className="inline-flex items-center gap-1.5 rounded-full border border-white/[0.07] bg-white/[0.025] px-2.5 py-1 text-[11px] text-slate-400">
+                  <span className="inline-flex items-center gap-1.5 rounded-full border border-border bg-surface-subtle px-2.5 py-1 text-[11px] text-muted-foreground">
                     <FileText className="size-3 text-primary" /> .fit
                   </span>
-                  <span className="inline-flex items-center gap-1.5 rounded-full border border-white/[0.07] bg-white/[0.025] px-2.5 py-1 text-[11px] text-slate-400">
+                  <span className="inline-flex items-center gap-1.5 rounded-full border border-border bg-surface-subtle px-2.5 py-1 text-[11px] text-muted-foreground">
                     <FileArchive className="size-3 text-primary" /> .fit.gz
                   </span>
-                  <span className="inline-flex items-center gap-1.5 rounded-full border border-white/[0.07] bg-white/[0.025] px-2.5 py-1 text-[11px] text-slate-400">
+                  <span className="inline-flex items-center gap-1.5 rounded-full border border-border bg-surface-subtle px-2.5 py-1 text-[11px] text-muted-foreground">
                     <FileArchive className="size-3 text-primary" /> .zip de Strava
                   </span>
                 </div>
@@ -808,7 +808,7 @@ export function ImportWorkbench({ isDemo, settings }: ImportWorkbenchProps) {
                     Probar con demo-run.fit
                   </Button>
                 </div>
-                <p className="mt-3 text-[11px] text-slate-600">
+                <p className="mt-3 text-[11px] text-faint">
                   El archivo de ejemplo contiene una carrera de 5 km con GPS, FC, cadencia y
                   potencia.
                 </p>
@@ -848,15 +848,15 @@ export function ImportWorkbench({ isDemo, settings }: ImportWorkbenchProps) {
                 return (
                   <div
                     key={item.title}
-                    className="rounded-xl border border-white/[0.06] bg-white/[0.018] p-4"
+                    className="rounded-xl border border-border bg-surface-subtle p-4"
                   >
-                    <div className="flex items-center gap-2 text-[12px] font-semibold text-slate-200">
+                    <div className="flex items-center gap-2 text-[12px] font-semibold text-foreground">
                       <span className="flex size-7 items-center justify-center rounded-lg border border-primary/20 bg-primary/[0.07] text-primary">
                         <Icon className="size-3.5" />
                       </span>
                       {item.title}
                     </div>
-                    <p className="mt-2 text-[11.5px] leading-relaxed text-slate-500">{item.text}</p>
+                    <p className="mt-2 text-[11.5px] leading-relaxed text-muted-foreground">{item.text}</p>
                   </div>
                 );
               })}
@@ -872,20 +872,20 @@ export function ImportWorkbench({ isDemo, settings }: ImportWorkbenchProps) {
               <span className="absolute inset-0 animate-spin rounded-full border-2 border-transparent border-t-primary" />
               <Loader2 className="size-6 animate-spin text-primary" />
             </div>
-            <h2 className="mt-5 text-lg font-semibold tracking-tight text-white">
+            <h2 className="mt-5 text-lg font-semibold tracking-tight text-foreground">
               Procesando en tu navegador…
             </h2>
-            <p className="mt-1.5 max-w-md text-[13px] leading-relaxed text-slate-400">
+            <p className="mt-1.5 max-w-md text-[13px] leading-relaxed text-muted-foreground">
               Descomprimiendo, leyendo el FIT con el SDK de Garmin y calculando GAP, splits y
               zonas. Los binarios no salen de tu equipo en este paso.
             </p>
 
             <div className="mt-7 w-full max-w-xl">
-              <div className="mb-2 flex items-center justify-between gap-4 text-[11px] text-slate-400">
-                <span className="min-w-0 truncate font-mono text-slate-300" title={progress.currentName}>
+              <div className="mb-2 flex items-center justify-between gap-4 text-[11px] text-muted-foreground">
+                <span className="min-w-0 truncate font-mono text-foreground/80" title={progress.currentName}>
                   {progress.currentName || "Preparando archivos…"}
                 </span>
-                <span className="font-numeric shrink-0 text-slate-400">
+                <span className="font-numeric shrink-0 text-muted-foreground">
                   {progress.total > 0
                     ? `${progress.processed} / ${progress.total}`
                     : "Descubriendo…"}
@@ -897,7 +897,7 @@ export function ImportWorkbench({ isDemo, settings }: ImportWorkbenchProps) {
                 className="h-2.5"
               />
               <div className="mt-3 flex items-center justify-between gap-3">
-                <p className="text-[11px] text-slate-600">
+                <p className="text-[11px] text-faint">
                   Los ZIP grandes pueden tardar unos segundos; puedes cancelar sin dejar residuos.
                 </p>
                 <Button type="button" variant="outline" size="sm" onClick={handleCancelParsing}>
@@ -923,9 +923,9 @@ export function ImportWorkbench({ isDemo, settings }: ImportWorkbenchProps) {
                   <AlertDescription>
                     El análisis se ha ejecutado de verdad en tu navegador, pero este entorno no
                     tiene base de datos configurada. Añade{" "}
-                    <code className="font-mono text-amber-100">DATABASE_URL</code> a{" "}
-                    <code className="font-mono text-amber-100">.env.local</code> (y aplica las
-                    migraciones con <code className="font-mono text-amber-100">npm run db:migrate</code>
+                    <code className="font-mono text-warning">DATABASE_URL</code> a{" "}
+                    <code className="font-mono text-warning">.env.local</code> (y aplica las
+                    migraciones con <code className="font-mono text-warning">npm run db:migrate</code>
                     ) para persistir actividades y FIT originales.{" "}
                     <Link href="/login" className="font-medium underline underline-offset-4">
                       Ver configuración
@@ -963,18 +963,18 @@ export function ImportWorkbench({ isDemo, settings }: ImportWorkbenchProps) {
                 aria-live="polite"
               >
                 <div className="mb-2 flex items-center justify-between gap-4 text-xs">
-                  <span className="min-w-0 truncate text-slate-200">
+                  <span className="min-w-0 truncate text-foreground">
                     Guardando{" "}
-                    <span className="font-mono text-[11px] text-[#ffb38a]">
+                    <span className="font-mono text-[11px] text-primary">
                       {saveProgress.currentName}
                     </span>
                   </span>
-                  <span className="font-numeric shrink-0 text-slate-400">
+                  <span className="font-numeric shrink-0 text-muted-foreground">
                     {saveProgress.done} / {saveProgress.total}
                   </span>
                 </div>
                 <Progress value={savePercent} aria-label="Progreso de guardado" className="h-2" />
-                <p className="mt-2 text-[11px] text-slate-500">
+                <p className="mt-2 text-[11px] text-muted-foreground">
                   Subiendo FIT original al almacenamiento del servidor e insertando actividad,
                   streams y geometría PostGIS.
                 </p>
@@ -986,23 +986,23 @@ export function ImportWorkbench({ isDemo, settings }: ImportWorkbenchProps) {
                 className={cn(
                   "flex items-start gap-3 rounded-xl border p-4",
                   savedRows.length > 0
-                    ? "border-emerald-400/20 bg-emerald-400/[0.055]"
-                    : "border-amber-400/20 bg-amber-400/[0.055]",
+                    ? "border-positive/30 bg-positive"
+                    : "border-warning/30 bg-warning",
                 )}
                 aria-live="polite"
               >
                 {savedRows.length > 0 ? (
-                  <CheckCircle2 className="mt-0.5 size-5 shrink-0 text-emerald-300" />
+                  <CheckCircle2 className="mt-0.5 size-5 shrink-0 text-positive" />
                 ) : (
-                  <Info className="mt-0.5 size-5 shrink-0 text-amber-300" />
+                  <Info className="mt-0.5 size-5 shrink-0 text-warning" />
                 )}
                 <div className="min-w-0 flex-1">
-                  <p className="text-sm font-semibold text-white">
+                  <p className="text-sm font-semibold text-foreground">
                     {savedRows.length > 0
                       ? `${savedRows.length} actividad(es) guardada(s) correctamente`
                       : "No se guardó ninguna actividad nueva"}
                   </p>
-                  <p className="mt-1 text-xs leading-relaxed text-slate-400">
+                  <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
                     {savedRows.length > 0
                       ? "Ya puedes verlas en el panel, explorar su detalle o consultar el mapa de calor."
                       : "Revisa los motivos en la tabla: duplicados, errores de red o conexión con la base de datos."}
@@ -1032,7 +1032,7 @@ export function ImportWorkbench({ isDemo, settings }: ImportWorkbenchProps) {
             <div className="hidden overflow-hidden rounded-xl border border-border/70 md:block">
               <div className="max-h-[520px] overflow-auto">
                 <Table>
-                  <TableHeader className="sticky top-0 z-10 bg-[#0c121a] shadow-[0_1px_0_rgba(255,255,255,0.06)]">
+                  <TableHeader className="sticky top-0 z-10 bg-card shadow-[0_1px_0_rgba(255,255,255,0.06)]">
                     <TableRow className="border-0 hover:bg-transparent">
                       <TableHead className="px-4">Archivo / actividad</TableHead>
                       <TableHead>Fecha</TableHead>
@@ -1050,41 +1050,41 @@ export function ImportWorkbench({ isDemo, settings }: ImportWorkbenchProps) {
                         key={row.key}
                         className={cn(
                           row.status === "error" || row.status === "failed"
-                            ? "bg-red-500/[0.025]"
+                            ? "bg-negative"
                             : row.status === "duplicate"
-                              ? "bg-amber-400/[0.02]"
+                              ? "bg-warning"
                               : undefined,
                         )}
                       >
                         <TableCell className="max-w-[280px] px-4 py-3 align-top">
-                          <p className="truncate text-[13px] font-medium text-slate-100" title={row.name}>
+                          <p className="truncate text-[13px] font-medium text-foreground" title={row.name}>
                             {row.name || row.fileName}
                           </p>
                           {sourceLabel(row) && sourceLabel(row) !== row.name && (
                             <p
-                              className="mt-0.5 truncate font-mono text-[10.5px] text-slate-500"
+                              className="mt-0.5 truncate font-mono text-[10.5px] text-muted-foreground"
                               title={sourceLabel(row) ?? undefined}
                             >
                               {sourceLabel(row)}
                             </p>
                           )}
                         </TableCell>
-                        <TableCell className="align-top text-xs text-slate-300">
+                        <TableCell className="align-top text-xs text-foreground/80">
                           {row.startedAt ? formatDateShort(row.startedAt) : "—"}
                         </TableCell>
-                        <TableCell className="align-top text-xs text-slate-300">
+                        <TableCell className="align-top text-xs text-foreground/80">
                           {row.sportType ? sportLabel(row.sportType) : "—"}
                         </TableCell>
-                        <TableCell className="font-numeric align-top text-right text-[12.5px] text-slate-200">
+                        <TableCell className="font-numeric align-top text-right text-[12.5px] text-foreground">
                           {row.distanceM > 0 ? formatDistance(row.distanceM) : "—"}
                         </TableCell>
-                        <TableCell className="font-numeric align-top text-right text-[12.5px] text-slate-200">
+                        <TableCell className="font-numeric align-top text-right text-[12.5px] text-foreground">
                           {row.durationS > 0 ? formatClock(row.durationS) : "—"}
                         </TableCell>
-                        <TableCell className="font-numeric align-top text-right text-[12.5px] text-slate-200">
+                        <TableCell className="font-numeric align-top text-right text-[12.5px] text-foreground">
                           {row.paceSPerKm !== null ? formatPaceValue(row.paceSPerKm) : "—"}
                         </TableCell>
-                        <TableCell className="font-numeric align-top text-right text-[12.5px] text-slate-300">
+                        <TableCell className="font-numeric align-top text-right text-[12.5px] text-foreground/80">
                           {row.payload ? formatElevation(row.elevationGainM) : "—"}
                         </TableCell>
                         <TableCell className="px-4 py-3 align-top">
@@ -1106,19 +1106,19 @@ export function ImportWorkbench({ isDemo, settings }: ImportWorkbenchProps) {
                   className={cn(
                     "rounded-xl border p-3.5",
                     row.status === "error" || row.status === "failed"
-                      ? "border-red-400/20 bg-red-500/[0.025]"
+                      ? "border-negative/30 bg-negative"
                       : row.status === "duplicate"
-                        ? "border-amber-400/15 bg-amber-400/[0.02]"
-                        : "border-white/[0.07] bg-white/[0.02]",
+                        ? "border-warning/30 bg-warning"
+                        : "border-border bg-surface-subtle",
                   )}
                 >
                   <div className="flex items-start justify-between gap-3">
                     <div className="min-w-0">
-                      <p className="text-[13px] leading-snug font-medium break-words text-slate-100">
+                      <p className="text-[13px] leading-snug font-medium break-words text-foreground">
                         {row.name || row.fileName}
                       </p>
                       {sourceLabel(row) && sourceLabel(row) !== row.name && (
-                        <p className="mt-0.5 font-mono text-[10.5px] break-all text-slate-500">
+                        <p className="mt-0.5 font-mono text-[10.5px] break-all text-muted-foreground">
                           {sourceLabel(row)}
                         </p>
                       )}
@@ -1133,11 +1133,11 @@ export function ImportWorkbench({ isDemo, settings }: ImportWorkbenchProps) {
                         { label: "Ritmo", value: formatPaceValue(row.paceSPerKm) },
                         { label: "D+", value: formatElevation(row.elevationGainM) },
                       ].map((item) => (
-                        <div key={item.label} className="rounded-lg bg-black/20 px-1 py-1.5">
-                          <p className="text-[9px] tracking-wider text-slate-500 uppercase">
+                        <div key={item.label} className="rounded-lg bg-surface-subtle px-1 py-1.5">
+                          <p className="text-[9px] tracking-wider text-muted-foreground uppercase">
                             {item.label}
                           </p>
-                          <p className="font-numeric mt-0.5 truncate text-[11.5px] text-slate-200">
+                          <p className="font-numeric mt-0.5 truncate text-[11.5px] text-foreground">
                             {item.value}
                           </p>
                         </div>
@@ -1147,7 +1147,7 @@ export function ImportWorkbench({ isDemo, settings }: ImportWorkbenchProps) {
                   <div className="mt-2">
                     <RowStatusDetail row={row} />
                     {row.payload && (
-                      <p className="mt-2 text-[10.5px] text-slate-500">
+                      <p className="mt-2 text-[10.5px] text-muted-foreground">
                         {formatDateShort(row.startedAt ?? "")} · {sportLabel(row.sportType)}
                       </p>
                     )}
@@ -1157,15 +1157,15 @@ export function ImportWorkbench({ isDemo, settings }: ImportWorkbenchProps) {
             </ul>
 
             {/* Barra de acciones */}
-            <div className="flex flex-col gap-3 border-t border-white/[0.06] pt-4 sm:flex-row sm:items-center sm:justify-between">
-              <div className="min-w-0 text-[12px] leading-relaxed text-slate-400">
+            <div className="flex flex-col gap-3 border-t border-border pt-4 sm:flex-row sm:items-center sm:justify-between">
+              <div className="min-w-0 text-[12px] leading-relaxed text-muted-foreground">
                 {phase === "review" && pendingNew.length > 0 && (
                   <>
-                    <span className="font-semibold text-white">{pendingNew.length}</span>{" "}
+                    <span className="font-semibold text-foreground">{pendingNew.length}</span>{" "}
                     {pendingNew.length === 1 ? "actividad lista" : "actividades listas"} para
                     guardar
-                    <span className="text-slate-600"> · </span>
-                    <span className="font-numeric text-slate-300">
+                    <span className="text-faint"> · </span>
+                    <span className="font-numeric text-foreground/80">
                       {formatDistance(pendingDistanceM)} · {formatElevation(pendingElevationM)} ·{" "}
                       {formatClock(pendingDurationS)}
                     </span>
@@ -1174,22 +1174,22 @@ export function ImportWorkbench({ isDemo, settings }: ImportWorkbenchProps) {
                 {phase === "review" && pendingNew.length === 0 && (
                   <>
                     No hay actividades nuevas que guardar
-                    <span className="text-slate-600"> · </span>
+                    <span className="text-faint"> · </span>
                     revisa duplicados y errores antes de descartar.
                   </>
                 )}
                 {phase === "saving" && (
                   <>
-                    Guardando <span className="font-semibold text-white">{saveProgress.total}</span>{" "}
+                    Guardando <span className="font-semibold text-foreground">{saveProgress.total}</span>{" "}
                     actividad(es)…
                   </>
                 )}
                 {phase === "complete" && (
                   <>
                     {savedRows.length} guardada(s)
-                    <span className="text-slate-600"> · </span>
+                    <span className="text-faint"> · </span>
                     {duplicateRows.length} duplicada(s)
-                    <span className="text-slate-600"> · </span>
+                    <span className="text-faint"> · </span>
                     {errorRows.length} con error
                   </>
                 )}

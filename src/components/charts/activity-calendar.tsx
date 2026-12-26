@@ -10,11 +10,11 @@ import { addUtcDaysDate, formatDateMedium, utcDateKey } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
 export const CALENDAR_LEVEL_COLORS = [
-  "rgba(255,255,255,0.045)",
-  "#4a2414",
-  "#8c3b14",
-  "#cc4d10",
-  "#ff7a33",
+  "var(--bg-subtle)",
+  "color-mix(in srgb, var(--accent) 24%, var(--bg-subtle))",
+  "color-mix(in srgb, var(--accent) 46%, var(--bg-subtle))",
+  "color-mix(in srgb, var(--accent) 70%, var(--bg-subtle))",
+  "var(--accent)",
 ] as const;
 
 const MONTHS_SHORT = [
@@ -122,7 +122,7 @@ export function ActivityCalendar({ activities, endKey, weeks, className }: Activ
           {columns.map((_, index) => (
             <div key={`month-${index}`} className="relative h-3.5 w-3">
               {monthLabels[index] ? (
-                <span className="absolute top-0 left-0 whitespace-nowrap font-mono text-[9px] tracking-wide text-slate-500">
+                <span className="absolute top-0 left-0 whitespace-nowrap font-mono text-[9px] text-muted-foreground">
                   {monthLabels[index]}
                 </span>
               ) : null}
@@ -136,7 +136,7 @@ export function ActivityCalendar({ activities, endKey, weeks, className }: Activ
             {["L", "", "X", "", "V", "", "D"].map((label, index) => (
               <span
                 key={`weekday-${index}`}
-                className="h-3 font-mono text-[8px] leading-3 text-slate-600"
+                className="h-3 font-mono text-[8px] leading-3 text-faint"
               >
                 {label}
               </span>
@@ -162,9 +162,8 @@ export function ActivityCalendar({ activities, endKey, weeks, className }: Activ
                     aria-label={title}
                     title={title}
                     className={cn(
-                      "size-3 rounded-[2.5px] transition-transform hover:scale-125",
-                      level === 0 && "ring-1 ring-white/[0.035] ring-inset",
-                      level === 4 && "shadow-[0_0_8px_rgba(255,122,51,0.45)]",
+                      "size-3 rounded-[2px] transition-transform hover:scale-110",
+                      level === 0 && "ring-1 ring-border ring-inset",
                     )}
                     style={{ backgroundColor: CALENDAR_LEVEL_COLORS[level] }}
                   />
@@ -181,12 +180,12 @@ export function ActivityCalendar({ activities, endKey, weeks, className }: Activ
 /** Leyenda “Menos → Más” reutilizable para el calendario. */
 export function CalendarLegend({ className }: { className?: string }) {
   return (
-    <div className={cn("flex items-center gap-1.5 text-[10px] text-slate-500", className)}>
+    <div className={cn("flex items-center gap-1.5 text-[10px] text-muted-foreground", className)}>
       <span>Menos</span>
       {CALENDAR_LEVEL_COLORS.map((color, index) => (
         <span
           key={index}
-          className="size-2.5 rounded-[2px]"
+          className="size-2.5 rounded-[2px] ring-1 ring-border/60 ring-inset"
           style={{ backgroundColor: color }}
           aria-hidden="true"
         />

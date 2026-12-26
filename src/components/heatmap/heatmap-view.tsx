@@ -29,6 +29,7 @@ import {
   EMPTY_HEATMAP,
   HEATMAP_PALETTE_LIST,
   WORLD_BOUNDS,
+  getHeatmapPalette,
   type HeatmapBounds,
   type HeatmapFeatureCollection,
   type HeatmapMode,
@@ -36,13 +37,14 @@ import {
 } from "@/lib/heatmap";
 import { formatNumber } from "@/lib/format";
 import { cn } from "@/lib/utils";
+import { useTheme } from "@/components/theme/theme-provider";
 
 const HeatmapMap = dynamic(
   () => import("@/components/heatmap/heatmap-map-client").then((mod) => mod.HeatmapMap),
   {
     ssr: false,
     loading: () => (
-      <div className="flex h-full w-full items-center justify-center bg-[#05070a]">
+      <div className="flex h-full w-full items-center justify-center bg-background">
         <Loader2 className="size-5 animate-spin text-primary" />
       </div>
     ),
@@ -116,7 +118,7 @@ function isFeatureCollection(value: unknown): value is HeatmapFeatureCollection 
 
 function FieldLabel({ htmlFor, children }: { htmlFor: string; children: React.ReactNode }) {
   return (
-    <Label htmlFor={htmlFor} className="text-[10.5px] text-slate-400">
+    <Label htmlFor={htmlFor} className="text-[10.5px] text-muted-foreground">
       {children}
     </Label>
   );
@@ -133,7 +135,7 @@ function SectionTitle({
 }) {
   return (
     <div className="mb-2.5 flex items-center justify-between gap-2">
-      <p className="inline-flex items-center gap-1.5 font-mono text-[9px] tracking-[0.2em] text-slate-500 uppercase">
+      <p className="inline-flex items-center gap-1.5 font-mono text-[9px] tracking-[0.2em] text-muted-foreground uppercase">
         <Icon className="size-3.5 text-primary/80" />
         {children}
       </p>
@@ -143,6 +145,12 @@ function SectionTitle({
 }
 
 export function HeatmapView({ isDemo }: { isDemo: boolean }) {
+  const { theme, accentOption } = useTheme();
+  const accentHex = theme === "dark" ? accentOption.dark : accentOption.light;
+  const paletteList = React.useMemo(
+    () => HEATMAP_PALETTE_LIST.map((item) => getHeatmapPalette(item.id, accentHex, theme)),
+    [accentHex, theme],
+  );
   const [mode, setMode] = React.useState<HeatmapMode>("tracks");
   const [paletteId, setPaletteId] = React.useState<HeatmapPaletteId>("orange");
   const [lineOpacity, setLineOpacity] = React.useState(0.21);
@@ -305,23 +313,17 @@ export function HeatmapView({ isDemo }: { isDemo: boolean }) {
     setOnlyVisible(true);
   };
 
-  const palette = HEATMAP_PALETTE_LIST.find((item) => item.id === paletteId) ?? HEATMAP_PALETTE_LIST[0];
+  const palette = paletteList.find((item) => item.id === paletteId) ?? paletteList[0];
 
   return (
-    <div className="relative flex min-h-[calc(100dvh-7.75rem)] w-full flex-col-reverse overflow-hidden bg-[#05070a] lg:h-dvh lg:min-h-0 lg:flex-row">
+    <div className="relative flex min-h-[calc(100dvh-6.5rem)] w-full flex-col-reverse overflow-hidden bg-background lg:h-[calc(100dvh-4rem)] lg:min-h-0 lg:flex-row">
       {/* Panel de filtros */}
-      <aside className="flex w-full shrink-0 flex-col border-t border-white/[0.06] bg-[#080c12] lg:h-full lg:w-[340px] lg:border-t-0 lg:border-r">
+      <aside className="flex w-full shrink-0 flex-col border-t border-border bg-card lg:h-full lg:w-[340px] lg:border-t-0 lg:border-r">
         <div className="flex-1 space-y-5 overflow-y-auto p-4 sm:p-5">
           <div>
             <div className="flex items-start justify-between gap-3">
               <div>
-                <div className="flex items-center gap-2">
-                  <span className="h-1.5 w-1.5 rounded-full bg-primary shadow-[0_0_10px_rgba(252,82,0,0.9)]" />
-                  <p className="font-mono text-[10px] tracking-[0.24em] text-primary uppercase">
-                    Explorador espacial
-                  </p>
-                </div>
-                <h1 className="mt-2 text-[23px] leading-tight font-semibold tracking-[-0.035em] text-white">
+                <h1 className="text-[22px] leading-tight font-semibold tracking-[-0.02em] text-foreground">
                   Mapa de calor
                 </h1>
               </div>
@@ -335,9 +337,9 @@ export function HeatmapView({ isDemo }: { isDemo: boolean }) {
                 </Badge>
               )}
             </div>
-            <p className="mt-2 text-[12px] leading-relaxed text-slate-500">
-              Trazados simplificados a ~11 m en PostGIS. Las rutas repetidas se superponen y
-              brillan más.
+            <p className="mt-2 text-[12px] leading-relaxed text-muted-foreground">
+              Trazados simplificados a ~11 m en PostGIS y suavizados al dibujar. Las rutas
+              repetidas se superponen y ganan intensidad.
             </p>
           </div>
 
@@ -372,22 +374,22 @@ export function HeatmapView({ isDemo }: { isDemo: boolean }) {
                     className={cn(
                       "flex flex-col items-start gap-1 rounded-xl border px-3 py-2.5 text-left transition-all outline-none focus-visible:ring-2 focus-visible:ring-ring/50",
                       active
-                        ? "border-primary/50 bg-primary/[0.11] shadow-[0_0_24px_-12px_rgba(252,82,0,0.9)]"
-                        : "border-white/[0.07] bg-white/[0.02] hover:border-white/15 hover:bg-white/[0.035]",
+                        ? "border-primary/50 bg-primary/[0.11] shadow-none"
+                        : "border-border bg-surface-subtle hover:border-border-strong hover:bg-surface-hover",
                     )}
                   >
                     <Icon
-                      className={cn("size-4", active ? "text-primary" : "text-slate-500")}
+                      className={cn("size-4", active ? "text-primary" : "text-muted-foreground")}
                     />
                     <span
                       className={cn(
                         "text-[12.5px] font-semibold",
-                        active ? "text-[#ffb38a]" : "text-slate-200",
+                        active ? "text-primary" : "text-foreground",
                       )}
                     >
                       {option.label}
                     </span>
-                    <span className="text-[10px] text-slate-500">{option.hint}</span>
+                    <span className="text-[10px] text-muted-foreground">{option.hint}</span>
                   </button>
                 );
               })}
@@ -395,12 +397,12 @@ export function HeatmapView({ isDemo }: { isDemo: boolean }) {
           </div>
 
           {/* Estilo */}
-          <div className="border-t border-white/[0.055] pt-4">
+          <div className="border-t border-border pt-4">
             <SectionTitle icon={Sparkles}>Estilo</SectionTitle>
             <div className="mb-3">
-              <p className="mb-1.5 text-[10.5px] text-slate-400">Paleta</p>
+              <p className="mb-1.5 text-[10.5px] text-muted-foreground">Paleta</p>
               <div className="grid grid-cols-3 gap-1.5" role="group" aria-label="Paleta de colores">
-                {HEATMAP_PALETTE_LIST.map((item) => {
+                {paletteList.map((item) => {
                   const active = paletteId === item.id;
                   return (
                     <button
@@ -412,12 +414,12 @@ export function HeatmapView({ isDemo }: { isDemo: boolean }) {
                       className={cn(
                         "flex items-center gap-1.5 rounded-lg border px-2 py-1.5 text-[10.5px] font-medium transition-all outline-none focus-visible:ring-2 focus-visible:ring-ring/50",
                         active
-                          ? "border-primary/45 bg-primary/10 text-slate-100"
-                          : "border-white/[0.07] bg-white/[0.02] text-slate-400 hover:border-white/15 hover:text-slate-200",
+                          ? "border-primary/45 bg-primary/10 text-foreground"
+                          : "border-border bg-surface-subtle text-muted-foreground hover:border-border-strong hover:text-foreground",
                       )}
                     >
                       <span
-                        className="size-2.5 shrink-0 rounded-full ring-1 ring-white/20"
+                        className="size-2.5 shrink-0 rounded-full ring-1 ring-border"
                         style={{ backgroundColor: item.swatch }}
                       />
                       <span className="truncate">{item.label.split(" ")[0]}</span>
@@ -430,8 +432,8 @@ export function HeatmapView({ isDemo }: { isDemo: boolean }) {
             {mode === "tracks" ? (
               <div>
                 <div className="mb-1.5 flex items-center justify-between text-[10.5px]">
-                  <span className="text-slate-400">Opacidad de trazados</span>
-                  <span className="font-numeric text-slate-300">
+                  <span className="text-muted-foreground">Opacidad de trazados</span>
+                  <span className="font-numeric text-foreground/80">
                     {formatNumber(lineOpacity * 100, 0)} %
                   </span>
                 </div>
@@ -443,7 +445,7 @@ export function HeatmapView({ isDemo }: { isDemo: boolean }) {
                   onValueChange={(value) => setLineOpacity(value[0] ?? lineOpacity)}
                   aria-label="Opacidad de los trazados"
                 />
-                <p className="mt-1.5 text-[10px] leading-relaxed text-slate-600">
+                <p className="mt-1.5 text-[10px] leading-relaxed text-faint">
                   Rango 12–28 %. Más opacidad = rutas más intensas; el halo neón se ajusta solo.
                 </p>
               </div>
@@ -451,8 +453,8 @@ export function HeatmapView({ isDemo }: { isDemo: boolean }) {
               <div className="space-y-3.5">
                 <div>
                   <div className="mb-1.5 flex items-center justify-between text-[10.5px]">
-                    <span className="text-slate-400">Radio del heatmap</span>
-                    <span className="font-numeric text-slate-300">{Math.round(heatRadius)} px</span>
+                    <span className="text-muted-foreground">Radio del heatmap</span>
+                    <span className="font-numeric text-foreground/80">{Math.round(heatRadius)} px</span>
                   </div>
                   <Slider
                     min={4}
@@ -465,8 +467,8 @@ export function HeatmapView({ isDemo }: { isDemo: boolean }) {
                 </div>
                 <div>
                   <div className="mb-1.5 flex items-center justify-between text-[10.5px]">
-                    <span className="text-slate-400">Intensidad</span>
-                    <span className="font-numeric text-slate-300">
+                    <span className="text-muted-foreground">Intensidad</span>
+                    <span className="font-numeric text-foreground/80">
                       ×{formatNumber(heatIntensity, 1)}
                     </span>
                   </div>
@@ -481,8 +483,8 @@ export function HeatmapView({ isDemo }: { isDemo: boolean }) {
                 </div>
                 <div>
                   <div className="mb-1.5 flex items-center justify-between text-[10.5px]">
-                    <span className="text-slate-400">Opacidad</span>
-                    <span className="font-numeric text-slate-300">
+                    <span className="text-muted-foreground">Opacidad</span>
+                    <span className="font-numeric text-foreground/80">
                       {formatNumber(heatOpacity * 100, 0)} %
                     </span>
                   </div>
@@ -500,7 +502,7 @@ export function HeatmapView({ isDemo }: { isDemo: boolean }) {
           </div>
 
           {/* Filtros */}
-          <div className="border-t border-white/[0.055] pt-4">
+          <div className="border-t border-border pt-4">
             <SectionTitle
               icon={Filter}
               badge={
@@ -614,12 +616,12 @@ export function HeatmapView({ isDemo }: { isDemo: boolean }) {
                 </div>
               </div>
 
-              <div className="flex items-start justify-between gap-3 rounded-xl border border-white/[0.06] bg-white/[0.02] p-3">
+              <div className="flex items-start justify-between gap-3 rounded-xl border border-border bg-surface-subtle p-3">
                 <div className="min-w-0">
-                  <Label htmlFor="heat-only-visible" className="text-[12px] font-medium text-slate-200">
+                  <Label htmlFor="heat-only-visible" className="text-[12px] font-medium text-foreground">
                     Solo zona visible
                   </Label>
-                  <p className="mt-1 text-[10.5px] leading-relaxed text-slate-500">
+                  <p className="mt-1 text-[10.5px] leading-relaxed text-muted-foreground">
                     Consulta PostGIS con el bbox del encuadre actual. Desactívalo para cargar todas
                     las rutas que cumplan los filtros (hasta 1000).
                   </p>
@@ -636,8 +638,8 @@ export function HeatmapView({ isDemo }: { isDemo: boolean }) {
         </div>
 
         {/* Pie del panel */}
-        <div className="space-y-2.5 border-t border-white/[0.06] bg-[#070a0f] px-4 py-3.5 sm:px-5">
-          <div className="flex items-center justify-between gap-2 text-[10.5px] text-slate-500">
+        <div className="space-y-2.5 border-t border-border bg-surface-inset px-4 py-3.5 sm:px-5">
+          <div className="flex items-center justify-between gap-2 text-[10.5px] text-muted-foreground">
             <span className="inline-flex items-center gap-1.5">
               {loading ? (
                 <>
@@ -645,12 +647,12 @@ export function HeatmapView({ isDemo }: { isDemo: boolean }) {
                 </>
               ) : (
                 <>
-                  <span className="size-1.5 rounded-full bg-emerald-400" />
+                  <span className="size-1.5 rounded-full bg-positive" />
                   {formatNumber(features.features.length)} rutas dibujadas
                 </>
               )}
             </span>
-            <span className="font-mono text-[9.5px] text-slate-600">
+            <span className="font-mono text-[9.5px] text-faint">
               caché {cache.size}/{CACHE_LIMIT}
             </span>
           </div>
@@ -666,8 +668,8 @@ export function HeatmapView({ isDemo }: { isDemo: boolean }) {
               <RefreshCw className="size-3.5" /> Limpiar filtros
             </Button>
           </div>
-          <p className="text-[9.5px] leading-relaxed text-slate-600">
-            Paleta activa: <span className="text-slate-400">{palette.label}</span> · Pulsa
+          <p className="text-[9.5px] leading-relaxed text-faint">
+            Paleta activa: <span className="text-muted-foreground">{palette.label}</span> · Pulsa
             «Exportar PNG» sobre el mapa para descargar la vista actual.
           </p>
         </div>
